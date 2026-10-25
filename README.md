@@ -2,6 +2,12 @@
 
 Öğrenciler öğretim üyelerinin boş ofis saatlerinden randevu alır; öğretim üyeleri de bu randevuları yönetir.
 
+## Ekip
+
+- Mert Eldemir 25120205086
+- Yusuf Alp Aydın 25120205091
+- 
+
 ## Teknolojiler
 
 | Katman      | Teknoloji                                                      |
@@ -85,9 +91,3 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 | --------------- | ----------------------------------------- |
 | `npm run dev`   | Server ve client'ı birlikte başlatır      |
 | `npm run build` | Client'ın production build'ini alır       |
-
-## Ekip
-
-- Mert Eldemir 25120205086
-- Yusuf Alp Aydın 25120205091
-- 
