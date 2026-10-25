@@ -89,5 +89,5 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 ## Ekip
 
 - Mert Eldemir 25120205086
-- 
+- Yusuf Alp Aydın 25120205091
 - 
