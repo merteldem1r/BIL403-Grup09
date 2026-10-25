@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.DS_Store
+.claude-logs/
+
+# SQLite veritabanı (her geliştirici kendi yerel kopyasını oluşturur)
+server/data/*.db
+server/data/*.db-*

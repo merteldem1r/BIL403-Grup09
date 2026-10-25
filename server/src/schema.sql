@@ -1,0 +1,3 @@
+-- Veritabanı şeması
+-- Tablolar buraya CREATE TABLE IF NOT EXISTS ... şeklinde eklenecek.
+-- Sunucu her açılışta bu dosyayı çalıştırır.
