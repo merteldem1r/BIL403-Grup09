@@ -6,7 +6,7 @@
 
 - Mert Eldemir 25120205086
 - Yusuf Alp Aydın 25120205091
-- 
+- Tuba Hatun Aydın 22120205054
 
 ## Teknolojiler
 
