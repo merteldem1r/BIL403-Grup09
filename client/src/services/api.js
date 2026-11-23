@@ -1,0 +1,269 @@
+
+export const USE_MOCK = import.meta.env?.VITE_USE_MOCK !== 'false';
+
+const API_BASE = '/api';
+
+// --- Gerçek Backend İstek Yardımcısı (Vite proxy -> http://localhost:4000/api) ---
+async function request(path, options = {}) {
+  const token = localStorage.getItem('ofissaati_token');
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
+    ...options,
+    headers,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || data.message || 'Sunucu isteği başarısız oldu.');
+  }
+  return data;
+}
+
+// ============================================================================
+// GEÇİCİ MOCK VERİTABANI (KVKK gereği tamamen uydurma örnek veriler)
+// ============================================================================
+const DAY_INDEX = {
+  Pazartesi: 1,
+  Salı: 2,
+  Çarşamba: 3,
+  Perşembe: 4,
+  Cuma: 5,
+};
+
+const mockUsers = [
+  { id: 1, name: 'Dr. Öğr. Üyesi Ahmet Yılmaz', email: 'ahmet@medeniyet.edu.tr', password: 'password123', role: 'teacher' },
+  { id: 2, name: 'Doç. Dr. Ayşe Kaya', email: 'ayse@medeniyet.edu.tr', password: 'password123', role: 'teacher' },
+  { id: 101, name: 'Örnek Öğrenci', email: 'ogrenci@medeniyet.edu.tr', password: 'password123', role: 'student' },
+];
+
+const mockOfficeHours = [
+  { id: 1, teacherId: 1, day: 'Pazartesi', startTime: '10:00', endTime: '11:00' },
+  { id: 2, teacherId: 2, day: 'Çarşamba', startTime: '14:00', endTime: '15:00' },
+];
+
+const mockAppointments = [];
+
+const toMinutes = (timeStr) => {
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const splitInto15Min = (startTime, endTime) => {
+  const slots = [];
+  let cur = toMinutes(startTime);
+  const end = toMinutes(endTime);
+
+  while (cur + 15 <= end) {
+    const h1 = String(Math.floor(cur / 60)).padStart(2, '0');
+    const m1 = String(cur % 60).padStart(2, '0');
+    const h2 = String(Math.floor((cur + 15) / 60)).padStart(2, '0');
+    const m2 = String((cur + 15) % 60).padStart(2, '0');
+    slots.push({ start: `${h1}:${m1}`, end: `${h2}:${m2}` });
+    cur += 15;
+  }
+  return slots;
+};
+
+// Önümüzdeki 2 hafta (14 gün) için yalnızca ileri tarihli ve boş dilimleri üretir
+const generateTwoWeekSlots = (teacherId) => {
+  const now = new Date();
+  const ranges = mockOfficeHours.filter((o) => o.teacherId === Number(teacherId));
+  const bookedSlotIds = new Set(mockAppointments.map((a) => a.slotId));
+  const results = [];
+
+  for (let offset = 0; offset < 14; offset++) {
+    const date = new Date(now);
+    date.setDate(now.getDate() + offset);
+    const weekday = date.getDay();
+
+    const matchingRanges = ranges.filter((r) => DAY_INDEX[r.day] === weekday);
+    for (const range of matchingRanges) {
+      const subSlots = splitInto15Min(range.startTime, range.endTime);
+      for (const s of subSlots) {
+        const [sh, sm] = s.start.split(':').map(Number);
+        const slotDate = new Date(date);
+        slotDate.setHours(sh, sm, 0, 0);
+
+        if (slotDate <= now) continue; // Geçmiş saatleri gösterme
+
+        const isoDate = slotDate.toISOString().slice(0, 10);
+        const slotId = `${teacherId}_${isoDate}_${s.start}`;
+        if (bookedSlotIds.has(slotId)) continue; // Dolu dilimi gösterme
+
+        const dateLabel = slotDate.toLocaleDateString('tr-TR', {
+          day: 'numeric',
+          month: 'long',
+          weekday: 'long',
+        });
+
+        results.push({
+          id: slotId,
+          label: `${dateLabel} • ${s.start} - ${s.end}`,
+        });
+      }
+    }
+  }
+  return results;
+};
+
+// ============================================================================
+// DIŞA AKTARILAN SERVİSLER (Bileşenler yalnızca bu fonksiyonları çağırır)
+// ============================================================================
+export const authService = {
+  async login(email, password) {
+    if (!USE_MOCK) {
+      const data = await request('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      if (data.token) localStorage.setItem('ofissaati_token', data.token);
+      return data.user;
+    }
+
+    const user = mockUsers.find(
+      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
+    );
+    if (!user) throw new Error('E-posta veya parola hatalı.');
+    return { id: user.id, name: user.name, email: user.email, role: user.role };
+  },
+
+  async register(name, email, password) {
+    if (!USE_MOCK) {
+      const data = await request('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      });
+      if (data.token) localStorage.setItem('ofissaati_token', data.token);
+      return data.user;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail.includes('@')) throw new Error('Geçerli bir e-posta adresi girin.');
+    if (password.length < 8) throw new Error('Parola en az 8 karakter olmalıdır.');
+    if (mockUsers.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+      throw new Error('Bu e-posta adresiyle kayıtlı bir hesap zaten var.');
+    }
+
+    const newStudent = {
+      id: Date.now(),
+      name: name.trim() || normalizedEmail.split('@')[0],
+      email: normalizedEmail,
+      password,
+      role: 'student', // Kayıt formundan yalnızca öğrenci hesabı açılır
+    };
+    mockUsers.push(newStudent);
+    return { id: newStudent.id, name: newStudent.name, email: newStudent.email, role: 'student' };
+  },
+
+  logout() {
+    localStorage.removeItem('ofissaati_token');
+  },
+};
+
+export const officeHourService = {
+  async getMine(teacherId) {
+    if (!USE_MOCK) {
+      return request('/office-hours');
+    }
+    return mockOfficeHours
+      .filter((item) => item.teacherId === teacherId)
+      .map((item) => ({
+        ...item,
+        slots: splitInto15Min(item.startTime, item.endTime),
+      }));
+  },
+
+  async create(teacherId, day, startTime, endTime) {
+    if (!USE_MOCK) {
+      return request('/office-hours', {
+        method: 'POST',
+        body: JSON.stringify({ day, startTime, endTime }),
+      });
+    }
+
+    const startMin = toMinutes(startTime);
+    const endMin = toMinutes(endTime);
+    if (endMin <= startMin) {
+      throw new Error('Bitiş saati başlangıç saatinden sonra olmalıdır.');
+    }
+    if (endMin - startMin < 15) {
+      throw new Error('Ofis saati aralığı en az 15 dakika olmalıdır.');
+    }
+
+    const hasOverlap = mockOfficeHours.some(
+      (item) =>
+        item.teacherId === teacherId &&
+        item.day === day &&
+        startMin < toMinutes(item.endTime) &&
+        endMin > toMinutes(item.startTime)
+    );
+    if (hasOverlap) {
+      throw new Error('Aynı gün içinde çakışan başka bir ofis saati aralığınız var.');
+    }
+
+    const created = { id: Date.now(), teacherId, day, startTime, endTime };
+    mockOfficeHours.push(created);
+    return { ...created, slots: splitInto15Min(startTime, endTime) };
+  },
+};
+
+export const appointmentService = {
+  async getTeachers() {
+    if (!USE_MOCK) {
+      return request('/teachers');
+    }
+    return mockUsers
+      .filter((u) => u.role === 'teacher')
+      .map(({ id, name, email }) => ({ id, name, email }));
+  },
+
+  async getAvailableSlots(teacherId) {
+    if (!USE_MOCK) {
+      return request(`/teachers/${teacherId}/slots`);
+    }
+    return generateTwoWeekSlots(teacherId);
+  },
+
+  async getMine(studentId) {
+    if (!USE_MOCK) {
+      return request('/appointments');
+    }
+    return mockAppointments.filter((a) => a.studentId === studentId);
+  },
+
+  async book(studentId, teacherId, slotId, slotLabel, topic) {
+    if (!USE_MOCK) {
+      return request('/appointments', {
+        method: 'POST',
+        body: JSON.stringify({ teacherId, slotId, topic }),
+      });
+    }
+
+    const cleanTopic = topic.trim();
+    if (!cleanTopic) throw new Error('Görüşme konusu zorunludur.');
+    if (cleanTopic.length > 200) throw new Error('Konu en fazla 200 karakter olabilir.');
+    if (mockAppointments.some((a) => a.slotId === slotId)) {
+      throw new Error('Bu dilim az önce başka bir öğrenci tarafından alındı.');
+    }
+
+    const teacher = mockUsers.find((u) => u.id === Number(teacherId));
+    const appointment = {
+      id: Date.now(),
+      studentId,
+      teacherId: Number(teacherId),
+      teacherName: teacher ? teacher.name : 'Öğretim Üyesi',
+      slotId,
+      slotLabel,
+      topic: cleanTopic,
+      status: 'Beklemede',
+    };
+    mockAppointments.push(appointment);
+    return appointment;
+  },
+};
