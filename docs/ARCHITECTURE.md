@@ -22,7 +22,10 @@ server/src/
   routes/officeHours.js  # /api/office-hours
   routes/teachers.js     # /api/teachers, /api/teachers/:id/slots
   routes/appointments.js # /api/appointments
-  lib/slots.js           # 15 dk bölme, 2 haftalık dilim üretimi, slotId ayrıştırma (saf fonksiyonlar, kolay test)
+  services/availability.js # dilim listesi ve randevu alma için ortak dilim hesabı (veritabanı + lib/slots)
+  lib/slots.js           # 15 dk bölme, 2 haftalık dilim üretimi, dilim etiketi (saf fonksiyonlar, kolay test)
+  lib/time.js            # İstanbul saatine göre tarih/saat yardımcıları
+  lib/status.js          # durum kodu → Türkçe etiket
 ```
 
 ## Veri modeli (plan)
@@ -52,6 +55,7 @@ Reddedilen ya da iptal edilen randevu bu indeksin dışında kaldığı için di
 | Konu | Karar | Neden |
 | --- | --- | --- |
 | Dilimler | Veritabanında saklanmaz; ofis saatlerinden anlık üretilir | Ofis saati değişince eski dilimleri temizlemek gerekmez |
+| Randevu doğrulama | Öğrenci yalnız `/slots` listesinde görebileceği bir dilimi alabilir (aynı `availability` fonksiyonu) | Liste ile kabul kuralları hiçbir zaman ayrışmaz |
 | Kimlik doğrulama | bcrypt + JWT (`Authorization: Bearer`) | Frontend servis katmanı zaten destekliyor |
 | Öğretim üyesi hesabı | `seed.js` ile eklenir | H1: kayıt formundan öğretim üyesi açılamaz |
 | Saat dilimi | Europe/Istanbul | "İleri tarihli" ve "30 dk kala" kontrolleri yerel saate göre |

@@ -16,6 +16,13 @@ export function splitRange(startTime, endTime) {
 /** Dilim kimliği (docs/API.md): '<teacherId>_<YYYY-MM-DD>_<HH:MM>' */
 export const slotId = (teacherId, date, startTime) => `${teacherId}_${date}_${startTime}`
 
+/** Dilimin bitiş saati: '10:15' → '10:30' */
+export const slotEnd = (startTime) => fromMinutes(toMinutes(startTime) + SLOT_MINUTES)
+
+/** '1 Aralık Salı • 10:15 - 10:30' */
+export const slotLabel = (date, startTime) =>
+  `${formatDateTr(date)} • ${startTime} - ${slotEnd(startTime)}`
+
 /**
  * Bir öğretim üyesinin önümüzdeki günlerdeki boş ve ileri tarihli dilimleri (tarih/saat sırasıyla).
  *
@@ -52,7 +59,7 @@ export function upcomingSlots({
           date,
           startTime: start,
           endTime: end,
-          label: `${formatDateTr(date)} • ${start} - ${end}`,
+          label: slotLabel(date, start),
         })
       }
     }

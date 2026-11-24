@@ -56,7 +56,8 @@ server/src/
   config.js               # JWT_SECRET vb. ayarlar
   routes/                 # /api/<kaynak> route'ları (auth.js, ...)
   middleware/auth.js      # requireAuth, requireRole
-  lib/                    # HttpError ve saf yardımcı fonksiyonlar
+  services/               # veritabanı kullanan paylaşılan mantık (ör. availability.js: dilim hesabı)
+  lib/                    # HttpError ve saf yardımcı fonksiyonlar (time, slots, status)
 server/test/*.test.js     # node:test + gerçek HTTP, bellek içi veritabanı (test/helpers.js)
 docs/                     # API sözleşmesi, mimari, sprint notları
 ```
