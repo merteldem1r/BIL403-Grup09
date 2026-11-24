@@ -3,6 +3,7 @@ import db from '../db.js'
 import { HttpError } from '../lib/httpError.js'
 import { slotEnd, slotId, slotLabel } from '../lib/slots.js'
 import { STATUS_LABELS } from '../lib/status.js'
+import { hasStarted, nowInIstanbul } from '../lib/time.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { findSlot } from '../services/availability.js'
 
@@ -10,6 +11,7 @@ const router = Router()
 router.use(requireAuth)
 
 const MAX_TOPIC = 200
+const MAX_REASON = 200
 
 const SELECT_APPOINTMENT = `
   SELECT a.*, t.name AS teacher_name, s.name AS student_name
@@ -29,9 +31,17 @@ const insert = db.prepare(
   'INSERT INTO appointments (student_id, teacher_id, date, start_time, topic) VALUES (?, ?, ?, ?, ?)'
 )
 
-const SLOT_TAKEN = 'Bu dilim az önce başka bir öğrenci tarafından alındı. Lütfen başka bir dilim seçin.'
+// Durum geçişleri koşullu UPDATE ile yapılır: aynı anda gelen iki istekten yalnız biri başarılı olur.
+const decide = db.prepare(`
+  UPDATE appointments SET status = @status, reject_reason = @reason
+  WHERE id = @id AND teacher_id = @teacherId AND status = 'pending'
+`)
 
-const toDto = (row) => ({
+const SLOT_TAKEN = 'Bu dilim az önce başka bir öğrenci tarafından alındı. Lütfen başka bir dilim seçin.'
+const NOT_FOUND = 'Randevu bulunamadı.'
+const NOT_DECIDABLE = 'Yalnız beklemedeki ve henüz başlamamış randevular onaylanabilir ya da reddedilebilir.'
+
+const baseDto = (row) => ({
   id: row.id,
   teacherId: row.teacher_id,
   teacherName: row.teacher_name,
@@ -48,11 +58,27 @@ const toDto = (row) => ({
   cancelReason: row.cancel_reason,
 })
 
-// H3 (H6'da genişleyecek): öğrenci kendi randevularını, öğretim üyesi kendi dilimlerine gelenleri görür.
+/**
+ * API'deki randevu nesnesi (docs/API.md). `can*` alanları düğmelerin durumunu belirler;
+ * frontend kural hesaplamaz. Görene (viewer) göre değişen alanlar burada üretilir.
+ */
+const toDto = (row, viewer, now = nowInIstanbul()) => {
+  const isPast = hasStarted(row.date, row.start_time, now)
+  const isTeacher = viewer.role === 'teacher'
+  return {
+    ...baseDto(row),
+    isPast,
+    canDecide: isTeacher && row.status === 'pending' && !isPast,
+  }
+}
+
+
+// H3/H6: öğrenci kendi randevularını, öğretim üyesi kendi dilimlerine gelenleri görür (tarih/saat artan).
 router.get('/', (req, res) => {
   const rows =
     req.user.role === 'teacher' ? listForTeacher.all(req.user.id) : listForStudent.all(req.user.id)
-  res.json(rows.map(toDto))
+  const now = nowInIstanbul()
+  res.json(rows.map((row) => toDto(row, req.user, now)))
 })
 
 // H3: Randevu alma
@@ -89,7 +115,43 @@ router.post('/', requireRole('student'), (req, res) => {
     throw err
   }
 
-  res.status(201).json(toDto(findById.get(id)))
+  res.status(201).json(toDto(findById.get(id), req.user))
+})
+
+/** Öğretim üyesinin kendi dilimindeki randevuyu bulur; yoksa 404 (randevunun varlığı sızdırılmaz). */
+function findOwnAsTeacher(req) {
+  const id = Number(req.params.id)
+  const row = Number.isInteger(id) ? findById.get(id) : undefined
+  if (!row || row.teacher_id !== req.user.id) throw new HttpError(404, NOT_FOUND)
+  return row
+}
+
+function applyDecision(req, status, reason = null) {
+  const row = findOwnAsTeacher(req)
+  if (row.status !== 'pending' || hasStarted(row.date, row.start_time)) {
+    throw new HttpError(409, NOT_DECIDABLE)
+  }
+  const { changes } = decide.run({ id: row.id, teacherId: req.user.id, status, reason })
+  if (changes !== 1) throw new HttpError(409, NOT_DECIDABLE)
+  return toDto(findById.get(row.id), req.user)
+}
+
+// H4: Onaylama
+router.patch('/:id/approve', requireRole('teacher'), (req, res) => {
+  res.json(applyDecision(req, 'approved'))
+})
+
+// H4: Reddetme — gerekçe zorunlu. Reddedilen dilim yeniden boş görünür (uniq_active_slot yalnız aktif durumları kapsar).
+router.patch('/:id/reject', requireRole('teacher'), (req, res) => {
+  findOwnAsTeacher(req) // önce 404, sonra gövde doğrulaması
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : ''
+  if (!reason) {
+    throw new HttpError(400, 'Ret gerekçesi zorunludur.')
+  }
+  if (reason.length > MAX_REASON) {
+    throw new HttpError(400, `Ret gerekçesi en fazla ${MAX_REASON} karakter olabilir.`)
+  }
+  res.json(applyDecision(req, 'rejected', reason))
 })
 
 export default router

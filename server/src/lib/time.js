@@ -71,3 +71,8 @@ export function formatDateTr(date) {
   const [, month, day] = date.split('-').map(Number)
   return `${day} ${MONTH_NAMES[month - 1]} ${WEEKDAY_NAMES[isoWeekday(date) - 1]}`
 }
+
+/** Verilen tarih/saat (İstanbul) şu an itibarıyla başladı ya da geçti mi? */
+export function hasStarted(date, time, now = nowInIstanbul()) {
+  return `${date} ${time}` <= `${now.date} ${now.time}`
+}
