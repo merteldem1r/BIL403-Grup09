@@ -2,6 +2,8 @@
 
 Öğrenciler öğretim üyelerinin boş ofis saatlerinden randevu alır; öğretim üyeleri de bu randevuları yönetir.
 
+![Giriş ekranı (koyu tema): solda uygulamanın özellikleri, sağda giriş ve öğrenci kaydı formu](docs/assets/01-main-screen.png)
+
 ## Ekip
 
 | Ad | Numara | Rol |
