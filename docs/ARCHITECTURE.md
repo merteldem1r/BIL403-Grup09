@@ -22,6 +22,7 @@ server/src/
   routes/officeHours.js  # /api/office-hours
   routes/teachers.js     # /api/teachers, /api/teachers/:id/slots
   routes/appointments.js # /api/appointments
+  routes/closedDays.js   # /api/closed-days (H7)
   services/availability.js # dilim listesi ve randevu alma için ortak dilim hesabı (veritabanı + lib/slots)
   lib/slots.js           # 15 dk bölme, 2 haftalık dilim üretimi, dilim etiketi (saf fonksiyonlar, kolay test)
   lib/time.js            # İstanbul saatine göre tarih/saat yardımcıları
@@ -36,7 +37,7 @@ office_hours (id, teacher_id → users, day INTEGER 1-5, start_time 'HH:MM', end
 appointments (id, student_id → users, teacher_id → users, date 'YYYY-MM-DD', start_time 'HH:MM',
               topic, status CHECK(status IN ('pending','approved','rejected','cancelled')),
               reject_reason, cancel_reason, note, created_at)
-closed_days  (id, teacher_id → users, date, reason, UNIQUE(teacher_id, date))   -- Sprint 2 (H7)
+closed_days  (id, teacher_id → users, date 'YYYY-MM-DD', reason, UNIQUE(teacher_id, date))   -- H7
 ```
 
 **Çift rezervasyonu veritabanı engeller** (H3) — aynı anda gelen iki istekte bile:
