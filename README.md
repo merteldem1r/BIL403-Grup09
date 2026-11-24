@@ -97,6 +97,8 @@ npm run dev -w client
 - Tablolar `server/src/schema.sql` içine `CREATE TABLE IF NOT EXISTS ...` şeklinde yazılır. Sunucu her açılışta bu dosyayı çalıştırır.
 - Veritabanını sıfırlamak için `server/data/app.db*` dosyalarını silip sunucuyu yeniden başlatmanız yeterli.
 - `.db` dosyaları git'e eklenmez, her geliştirici kendi yerel kopyasıyla çalışır.
+- Öğretim üyesi hesapları kayıt formundan açılamaz; sunucu açılışta örnek hesapları ekler (`server/src/seed.js`):
+  `ahmet@medeniyet.edu.tr` ve `ayse@medeniyet.edu.tr`, parola `password123`. Öğrenci hesabı kayıt formundan açılır.
 
 ## Ortam Değişkenleri
 
@@ -106,6 +108,7 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 | --------- | ----------------------- | ------------------------ |
 | `PORT`    | `4000`                  | API portu                |
 | `DB_PATH` | `server/data/app.db`    | SQLite dosyasının yolu   |
+| `JWT_SECRET` | geliştirme için sabit değer | Oturum token'larının imza anahtarı; production'da zorunlu |
 
 ## Script'ler
 
