@@ -25,6 +25,13 @@ Kararlar:
   Ardından `VITE_USE_MOCK=false` ile uçtan uca test.
 - **Engeller:** Yok. Not: frontend'de sayfa yenilenince oturum düşüyor → `GET /api/auth/me` eklenecek.
 
+### 24.11.2026 (devam)
+- **Bitenler:** PR #10 birleştirildi (depo düzeni, CI). `main` için branch kuralı açıldı: PR + 1 onay + CI zorunlu.
+  Backend: veritabanı şeması (users, office_hours, appointments + çift rezervasyon indeksi), örnek öğretim üyeleri,
+  H1 `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` ve testleri.
+- **Sıradakiler:** H2 ofis saatleri endpoint'leri. Frontend: `GET /api/auth/me` ile oturumu sayfa yenilenince geri yükleme.
+- **Engeller:** Yok.
+
 ## Değerlendirme
 
 _Sprint sonunda doldurulacak._

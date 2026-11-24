@@ -8,7 +8,8 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
 - Taban yol: `/api` (geliştirmede Vite proxy → `http://localhost:4000`).
 - Gövde ve yanıtlar JSON.
 - **Kimlik doğrulama:** giriş/kayıt yanıtındaki `token` (JWT), sonraki isteklerde `Authorization: Bearer <token>` başlığıyla gönderilir.
-  Token yoksa/geçersizse `401`, rol uygun değilse `403`.
+  Token yoksa/geçersizse `401`, rol uygun değilse `403`. Token 7 gün geçerlidir.
+- **Örnek öğretim üyeleri** (seed): `ahmet@medeniyet.edu.tr`, `ayse@medeniyet.edu.tr` — parola `password123`.
 - **Hata biçimi:** `{ "error": "Kullanıcıya gösterilebilir Türkçe açıklama" }`. Frontend bu metni doğrudan gösterir.
   Kodlar: `400` geçersiz girdi, `401` giriş gerekli, `403` yetki yok, `404` bulunamadı, `409` çakışma (ör. e-posta ya da dilim dolu).
 - **Gün değerleri:** `"Pazartesi" | "Salı" | "Çarşamba" | "Perşembe" | "Cuma"`.
@@ -19,6 +20,8 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
   Sunucu bu değeri ayrıştırır ve öğretim üyesinin ofis saatine, ileri tarihe ve boşluğa göre **yeniden doğrular**.
 
 ## Sprint 1 (H1–H3) — kesinleşti
+
+Durum: H1 (`/auth/*`) backend'de hazır. H2, H3 sırada.
 
 | Hikâye | Endpoint | Yetki | İstek | Başarılı yanıt |
 | --- | --- | --- | --- | --- |

@@ -52,7 +52,11 @@ server/src/
   index.js                # yalnızca app.listen
   db.js                   # SQLite bağlantısı; açılışta schema.sql çalıştırılır
   schema.sql              # CREATE TABLE IF NOT EXISTS ...
-  routes/  middleware/  lib/   # (planlanan) bkz. docs/ARCHITECTURE.md
+  seed.js                 # örnek öğretim üyesi hesapları
+  config.js               # JWT_SECRET vb. ayarlar
+  routes/                 # /api/<kaynak> route'ları (auth.js, ...)
+  middleware/auth.js      # requireAuth, requireRole
+  lib/                    # HttpError ve saf yardımcı fonksiyonlar
 server/test/*.test.js     # node:test + gerçek HTTP, bellek içi veritabanı (test/helpers.js)
 docs/                     # API sözleşmesi, mimari, sprint notları
 ```
@@ -64,6 +68,7 @@ docs/                     # API sözleşmesi, mimari, sprint notları
 - **Doğrulama her zaman sunucuda da yapılır.** İstemcideki kontroller yalnız kullanıcı deneyimi içindir
   (ör. H5'teki 30 dakika kuralı, H3'teki çift rezervasyon).
 - Hata yanıtı: uygun HTTP kodu + `{ "error": "Türkçe, kullanıcıya gösterilebilir açıklama" }`.
+  Route içinde `throw new HttpError(400, '...')` yeterlidir; `app.js`'teki hata yakalayıcı yanıtı üretir.
 - SQL'de yalnız parametreli sorgu: `db.prepare('... WHERE id = ?').get(id)`. String birleştirme yok.
 - Parolalar bcrypt ile hash'lenir, asla düz metin saklanmaz/loglanmaz. Gerçek kişisel veri (KVKK) kullanılmaz.
 - Kullanıcıya görünen metinler Türkçe; kod tanımlayıcıları (değişken, tablo, endpoint) İngilizce.
