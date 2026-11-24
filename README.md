@@ -72,9 +72,11 @@ npm run dev -w client
 ├── client/                     # React frontend
 │   ├── src/
 │   │   ├── App.jsx             # Role göre ekran seçimi
-│   │   ├── components/         # AuthScreen, TeacherDashboard, StudentDashboard
+│   │   ├── components/         # Ekranlar, ortak UI parçaları ve ikonlar
 │   │   ├── services/api.js     # Backend'e tek erişim noktası (mock / gerçek API)
-│   │   └── styles/ui.js
+│   │   ├── lib/format.js       # Görünüm yardımcıları
+│   │   ├── index.css           # Tema değişkenleri ve animasyonlar
+│   │   └── styles/app.css      # Bileşen stilleri
 │   └── vite.config.js          # /api proxy ayarı
 ├── server/                     # Express backend
 │   ├── src/

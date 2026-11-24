@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import AuthScreen from './components/AuthScreen';
 import TeacherDashboard from './components/TeacherDashboard';
 import StudentDashboard from './components/StudentDashboard';
+import { Topbar } from './components/common';
 import { authService } from './services/api';
-import { ui } from './styles/ui';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -13,13 +13,17 @@ export default function App() {
     setUser(null);
   };
 
-  return (
-    <div style={ui.page}>
-      <h1 style={ui.header}>OfisSaati</h1>
+  if (!user) {
+    return <AuthScreen onLoginSuccess={setUser} />;
+  }
 
-      {!user && <AuthScreen onLoginSuccess={setUser} />}
-      {user?.role === 'teacher' && <TeacherDashboard user={user} onLogout={handleLogout} />}
-      {user?.role === 'student' && <StudentDashboard user={user} onLogout={handleLogout} />}
+  return (
+    <div className="shell">
+      <Topbar user={user} onLogout={handleLogout} />
+      <main className="dash">
+        {user.role === 'teacher' && <TeacherDashboard user={user} />}
+        {user.role === 'student' && <StudentDashboard user={user} />}
+      </main>
     </div>
   );
 }
