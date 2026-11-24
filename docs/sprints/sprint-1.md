@@ -34,6 +34,9 @@ Kararlar:
 - **Ek (aynı gün):** H1 için PR #11 açıldı (`Refs #1`). H2 backend tamamlandı: `GET/POST /api/office-hours`,
   `GET /api/teachers`, `GET /api/teachers/:id/slots` (14 gün, İstanbul saati, dolu dilimler hariç) ve testleri.
   Sırada H3: `POST /api/appointments`, `GET /api/appointments`.
+- **Ek (aynı gün, 2):** PR #11 (H1) ve PR #12 (H2) birleştirildi. H3 backend tamamlandı: randevu alma ve listeleme,
+  çift rezervasyon ve eşzamanlı istek testleri. **Sprint 1 backend'i tamam.**
+  Sırada: frontend'in `VITE_USE_MOCK=false` ile uçtan uca denenmesi (Yusuf), kabul ölçütlerinin kontrolü (Tuba).
 
 ## Değerlendirme
 

@@ -21,7 +21,7 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
 
 ## Sprint 1 (H1–H3) — kesinleşti
 
-Durum: H1 (`/auth/*`) ve H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`) backend'de hazır. H3 randevu oluşturma/listeleme sırada.
+Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`) ve H3 (`/appointments`).
 
 | Hikâye | Endpoint | Yetki | İstek | Başarılı yanıt |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Durum: H1 (`/auth/*`) ve H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`
 | H2 | `POST /api/office-hours` | teacher | `{ day, startTime, endTime }` | `201` `OfficeHour` |
 | H3 | `GET /api/teachers` | giriş | — | `200` `[{ id, name, email }]` |
 | H3 | `GET /api/teachers/:id/slots` | student | — | `200` `[{ id, date, startTime, endTime, label }]` (yalnız boş ve ileri tarihli, 14 gün) |
-| H3 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` (yalnız kendi randevuları) |
+| H3 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` — öğrenci kendi randevularını, öğretim üyesi kendi dilimlerine gelenleri görür; tarih/saat sırasıyla |
 | H3 | `POST /api/appointments` | student | `{ teacherId, slotId, topic }` | `201` `Appointment` |
 
 ```jsonc
@@ -46,7 +46,8 @@ Durum: H1 (`/auth/*`) ve H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`
 // Appointment
 { "id": 7, "teacherId": 1, "teacherName": "Dr. Öğr. Üyesi Örnek", "studentId": 12, "studentName": "Örnek Öğrenci",
   "slotId": "1_2026-12-01_10:15", "date": "2026-12-01", "startTime": "10:15", "endTime": "10:30",
-  "slotLabel": "1 Aralık Pazartesi • 10:15 - 10:30", "topic": "Ödev 2 hakkında", "status": "Beklemede" }
+  "slotLabel": "1 Aralık Salı • 10:15 - 10:30", "topic": "Ödev 2 hakkında", "status": "Beklemede",
+  "rejectReason": null, "cancelReason": null }
 ```
 
 **Doğrulama kuralları (kabul ölçütlerinden):**
@@ -58,7 +59,10 @@ Durum: H1 (`/auth/*`) ve H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`
   aynı gün çakışma → `409` (yan yana aralıklar, ör. 10:00–11:00 ve 11:00–12:00, çakışma sayılmaz).
   Aralık 15 dakikalık dilimlere bölünür, 15 dakikadan kısa artık atılır.
 - Dilimler: bugünden itibaren 14 gün, yalnız İstanbul saatine göre başlamamış ve beklemede/onaylı randevusu olmayan dilimler.
-- Randevu: `topic` boş değil ve ≤ 200 karakter; dilim geçerli, ileri tarihli ve boş; aynı dilime ikinci istek `409`.
+- Randevu: `topic` boşluklar atıldıktan sonra boş değil ve ≤ 200 karakter → aksi `400`; öğretim üyesi yoksa `404`;
+  `slotId` o öğretim üyesinin `/slots` listesinde görünebilecek bir dilim değilse (geçmiş, ofis saati dışı, 14 gün sonrası, bozuk) `400`;
+  dilim doluysa `409`. Aynı anda gelen iki istekte veritabanı indeksi yalnız birini kabul eder.
+  `teacherId` sayı ya da sayı içeren metin olabilir.
 
 ## Sprint 2 (H4–H8) — taslak
 
