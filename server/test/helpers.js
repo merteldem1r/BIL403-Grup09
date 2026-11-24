@@ -5,6 +5,9 @@ process.env.DB_PATH = ':memory:'
 
 const { default: app } = await import('../src/app.js')
 
+/** Doğrudan veri hazırlamak için (ör. dolu dilim). Yalnız testlerde. */
+export const { default: db } = await import('../src/db.js')
+
 /**
  * Uygulamayı rastgele boş bir portta başlatır.
  * Dönen `request(method, path, { body, token })` → `{ status, body }`.
@@ -33,3 +36,12 @@ export function startTestServer() {
 
 /** Seed'deki örnek öğretim üyesi (src/seed.js) */
 export const SEED_TEACHER = { email: 'ahmet@medeniyet.edu.tr', password: 'password123' }
+
+/** Giriş yapar ya da kayıt olur ve token döner. */
+export async function tokenFor(api, { email, password, register = false }) {
+  const res = await api.request('POST', register ? '/auth/register' : '/auth/login', {
+    body: { email, password },
+  })
+  if (!res.body?.token) throw new Error(`Token alınamadı: ${JSON.stringify(res.body)}`)
+  return res.body.token
+}

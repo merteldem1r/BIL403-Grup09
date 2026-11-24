@@ -31,6 +31,9 @@ Kararlar:
   H1 `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` ve testleri.
 - **Sıradakiler:** H2 ofis saatleri endpoint'leri. Frontend: `GET /api/auth/me` ile oturumu sayfa yenilenince geri yükleme.
 - **Engeller:** Yok.
+- **Ek (aynı gün):** H1 için PR #11 açıldı (`Refs #1`). H2 backend tamamlandı: `GET/POST /api/office-hours`,
+  `GET /api/teachers`, `GET /api/teachers/:id/slots` (14 gün, İstanbul saati, dolu dilimler hariç) ve testleri.
+  Sırada H3: `POST /api/appointments`, `GET /api/appointments`.
 
 ## Değerlendirme
 
