@@ -17,6 +17,7 @@
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Sprint akışı, bitti tanımı, git ve PR kuralları |
 | [docs/API.md](docs/API.md) | Frontend–backend API sözleşmesi |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mimari, veri modeli, önemli kararlar |
+| [docs/UI.md](docs/UI.md) | Arayüz rehberi: renk paleti, tipografi, bileşenler, animasyonlar |
 | [docs/sprints/](docs/sprints/) | Sprint planlama ve toplantı notları |
 | [AGENTS.md](AGENTS.md) | Yapay zekâ ajanları için proje yönergesi (Claude Code `CLAUDE.md` üzerinden okur) |
 

@@ -1,7 +1,9 @@
 # AGENTS.md
 
 Bu depoda çalışan yapay zekâ ajanları (Claude Code, Codex, Copilot vb.) ve yeni ekip üyeleri için kısa yönerge.
-Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [docs/UI.md](docs/UI.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Frontend'e (`client/`) dokunmadan önce [docs/UI.md](docs/UI.md) okunur** — renk paleti, tipografi, bileşenler, animasyonlar ve kurallar orada.
 
 ## Proje
 
@@ -38,6 +40,7 @@ npm run build        # client production build
 ```
 
 İşi bitirmeden önce `npm run lint && npm test && npm run build` çalıştır; CI aynılarını PR'larda çalıştırır.
+Not: frontend'in otomatik testi yok; CI yalnız lint ve build kontrol eder. Ekran değişikliklerini tarayıcıda (mock ve gerçek API, açık/koyu tema, mobil) elle dene.
 
 ## Klasör yapısı
 
@@ -78,7 +81,7 @@ docs/                     # API sözleşmesi, mimari, sprint notları
 - Parolalar bcrypt ile hash'lenir, asla düz metin saklanmaz/loglanmaz. Gerçek kişisel veri (KVKK) kullanılmaz.
 - Kullanıcıya görünen metinler Türkçe; kod tanımlayıcıları (değişken, tablo, endpoint) İngilizce.
 - Frontend stilleri `styles/app.css` sınıflarıyla yazılır; renkler `index.css`'teki CSS değişkenlerinden gelir
-  (koyu tema kendiliğinden çalışır). Animasyonlar `prefers-reduced-motion`'a uyar.
+  (koyu tema kendiliğinden çalışır). Görsel değişiklik state/handler'a dokunmaz. Ayrıntı: `docs/UI.md`.
 - Şema değişince yerel `server/data/app.db*` dosyalarını sil (şema `IF NOT EXISTS` ile çalışır, migration yok).
 - Her yeni endpoint için `server/test/` altında en az bir başarılı ve bir hatalı durum testi yaz.
 - Branch: `feat/…`, `fix/…`, `docs/…`. Commit: Conventional Commits (`feat(server): …`). `main`'e doğrudan push yok.
