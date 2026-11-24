@@ -17,6 +17,7 @@
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Sprint akışı, bitti tanımı, git ve PR kuralları |
 | [docs/API.md](docs/API.md) | Frontend–backend API sözleşmesi |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mimari, veri modeli, önemli kararlar |
+| [docs/UI.md](docs/UI.md) | Arayüz rehberi: renk paleti, tipografi, bileşenler, animasyonlar |
 | [docs/sprints/](docs/sprints/) | Sprint planlama ve toplantı notları |
 | [AGENTS.md](AGENTS.md) | Yapay zekâ ajanları için proje yönergesi (Claude Code `CLAUDE.md` üzerinden okur) |
 
@@ -72,9 +73,11 @@ npm run dev -w client
 ├── client/                     # React frontend
 │   ├── src/
 │   │   ├── App.jsx             # Role göre ekran seçimi
-│   │   ├── components/         # AuthScreen, TeacherDashboard, StudentDashboard
+│   │   ├── components/         # Ekranlar, ortak UI parçaları ve ikonlar
 │   │   ├── services/api.js     # Backend'e tek erişim noktası (mock / gerçek API)
-│   │   └── styles/ui.js
+│   │   ├── lib/format.js       # Görünüm yardımcıları
+│   │   ├── index.css           # Tema değişkenleri ve animasyonlar
+│   │   └── styles/app.css      # Bileşen stilleri
 │   └── vite.config.js          # /api proxy ayarı
 ├── server/                     # Express backend
 │   ├── src/

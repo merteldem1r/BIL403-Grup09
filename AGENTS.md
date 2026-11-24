@@ -1,7 +1,9 @@
 # AGENTS.md
 
 Bu depoda çalışan yapay zekâ ajanları (Claude Code, Codex, Copilot vb.) ve yeni ekip üyeleri için kısa yönerge.
-Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [docs/UI.md](docs/UI.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Frontend'e (`client/`) dokunmadan önce [docs/UI.md](docs/UI.md) okunur** — renk paleti, tipografi, bileşenler, animasyonlar ve kurallar orada.
 
 ## Proje
 
@@ -38,6 +40,7 @@ npm run build        # client production build
 ```
 
 İşi bitirmeden önce `npm run lint && npm test && npm run build` çalıştır; CI aynılarını PR'larda çalıştırır.
+Not: frontend'in otomatik testi yok; CI yalnız lint ve build kontrol eder. Ekran değişikliklerini tarayıcıda (mock ve gerçek API, açık/koyu tema, mobil) elle dene.
 
 ## Klasör yapısı
 
@@ -45,8 +48,12 @@ npm run build        # client production build
 client/src/
   App.jsx                 # role göre ekran seçimi (teacher / student)
   components/             # AuthScreen, TeacherDashboard, StudentDashboard
+  components/common.jsx   # ortak UI parçaları (Topbar, Alert, Avatar, StatusBadge, ...)
+  components/icons.jsx    # bağımlılıksız SVG ikonlar
   services/api.js         # backend'e TEK erişim noktası; VITE_USE_MOCK=false ile gerçek API
-  styles/ui.js            # ortak inline stil nesneleri
+  lib/format.js           # yalnız görünüm yardımcıları (baş harfler, etiket ayrıştırma, durum rengi)
+  index.css               # tasarım değişkenleri (açık/koyu tema), animasyonlar
+  styles/app.css          # bileşen stilleri (className ile; inline stil yerine)
 server/src/
   app.js                  # Express uygulaması (route'lar burada bağlanır) — testler bunu import eder
   index.js                # yalnızca app.listen
@@ -73,6 +80,8 @@ docs/                     # API sözleşmesi, mimari, sprint notları
 - SQL'de yalnız parametreli sorgu: `db.prepare('... WHERE id = ?').get(id)`. String birleştirme yok.
 - Parolalar bcrypt ile hash'lenir, asla düz metin saklanmaz/loglanmaz. Gerçek kişisel veri (KVKK) kullanılmaz.
 - Kullanıcıya görünen metinler Türkçe; kod tanımlayıcıları (değişken, tablo, endpoint) İngilizce.
+- Frontend stilleri `styles/app.css` sınıflarıyla yazılır; renkler `index.css`'teki CSS değişkenlerinden gelir
+  (koyu tema kendiliğinden çalışır). Görsel değişiklik state/handler'a dokunmaz. Ayrıntı: `docs/UI.md`.
 - Şema değişince yerel `server/data/app.db*` dosyalarını sil (şema `IF NOT EXISTS` ile çalışır, migration yok).
 - Her yeni endpoint için `server/test/` altında en az bir başarılı ve bir hatalı durum testi yaz.
 - Branch: `feat/…`, `fix/…`, `docs/…`. Commit: Conventional Commits (`feat(server): …`). `main`'e doğrudan push yok.
