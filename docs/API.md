@@ -64,15 +64,60 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
   dilim doluysa `409`. Aynı anda gelen iki istekte veritabanı indeksi yalnız birini kabul eder.
   `teacherId` sayı ya da sayı içeren metin olabilir.
 
-## Sprint 2 (H4–H8) — taslak
+## Sprint 2 (H4–H8) — kesinleşti
 
-Sprint 2 planlamasında frontend ile birlikte kesinleştirilecek.
+Durum: sözleşme hazır, backend sırayla H4 → H5 → H6 → H7 → H8 olarak ekleniyor. Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
 
-| Hikâye | Endpoint | Yetki | İstek |
-| --- | --- | --- | --- |
-| H4 | `PATCH /api/appointments/:id/approve` | teacher (kendi randevusu) | — |
-| H4 | `PATCH /api/appointments/:id/reject` | teacher (kendi randevusu) | `{ reason }` (zorunlu) |
-| H5 | `PATCH /api/appointments/:id/cancel` | student (kendi randevusu) | — (görüşmeye ≤ 30 dk kaldıysa `409`) |
-| H6 | `GET /api/appointments` | giriş | Yanıta `cancelReason`, `rejectReason`; istemci `date`+`startTime` ile yaklaşan/geçmiş ayırır |
-| H7 | `POST /api/closed-days` | teacher | `{ date, reason }` → o günün randevuları "İptal edildi" |
-| H8 | `PUT /api/appointments/:id/note` | teacher (geçmiş + onaylı) | `{ note }`; not yalnız öğretim üyesine döner |
+### Appointment nesnesine eklenen alanlar
+
+`GET /api/appointments` ve tüm randevu işlemleri aynı `Appointment` nesnesini döner. Sprint 2 ile şu alanlar eklenir:
+
+```jsonc
+{
+  // ... Sprint 1 alanları (id, teacherName, studentName, slotLabel, topic, status, rejectReason, cancelReason)
+  "isPast": false,       // H6: başlangıç zamanı geçti mi (İstanbul saati)
+  "canCancel": true,     // H5: öğrenci için — iptal düğmesi etkin mi (beklemede/onaylı ve başlangıca > 30 dk)
+  "canDecide": false,    // H4: öğretim üyesi için — onayla/reddet düğmeleri etkin mi (beklemede ve geçmemiş)
+  "canAddNote": false,   // H8: öğretim üyesi için — not eklenebilir mi (onaylı ve geçmiş)
+  "note": null           // H8: yalnız öğretim üyesine döner; öğrenci yanıtında bu alan hiç yoktur
+}
+```
+
+**Kural:** Düğmelerin etkin/pasif durumu için frontend yalnız `can*` alanlarına bakar; zaman ya da durum hesabı yapmaz.
+Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği `409` alır).
+
+### Endpoint'ler
+
+| Hikâye | Endpoint | Yetki | İstek | Başarılı yanıt |
+| --- | --- | --- | --- | --- |
+| H4 | `PATCH /api/appointments/:id/approve` | teacher (kendi dilimi) | — | `200` `Appointment` (`status: "Onaylandı"`) |
+| H4 | `PATCH /api/appointments/:id/reject` | teacher (kendi dilimi) | `{ reason }` | `200` `Appointment` (`status: "Reddedildi"`, `rejectReason`) |
+| H5 | `PATCH /api/appointments/:id/cancel` | student (kendi randevusu) | — | `200` `Appointment` (`status: "İptal edildi"`) |
+| H6 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` — tarih/saat **artan** sırada; frontend `isPast` ile "Yaklaşan" ve "Geçmiş" diye ayırır |
+| H7 | `GET /api/closed-days` | teacher | — | `200` `[ClosedDay]` — bugünden itibaren, tarih sırasıyla |
+| H7 | `POST /api/closed-days` | teacher | `{ date, reason }` | `201` `{ closedDay: ClosedDay, cancelledCount }` |
+| H8 | `PUT /api/appointments/:id/note` | teacher (kendi dilimi) | `{ note }` | `200` `Appointment` (`note` dolu) |
+
+```jsonc
+// ClosedDay
+{ "id": 2, "date": "2026-12-03", "label": "3 Aralık Perşembe", "reason": "Konferans" }
+```
+
+### Kurallar ve hata kodları
+
+- **Sahiplik:** başka bir kullanıcının randevusu ya da olmayan `id` → `404` "Randevu bulunamadı." (randevunun varlığı sızdırılmaz).
+  Yanlış rol → `403`.
+- **H4 – Onay/ret:** yalnız `Beklemede` ve başlangıcı geçmemiş randevu → aksi `409`.
+  Ret gerekçesi zorunlu, boşluklar atıldıktan sonra 1–200 karakter → aksi `400`.
+  Reddedilen dilim yeniden boş görünür (H3 dilim listesine döner).
+- **H5 – İptal:** yalnız `Beklemede` ya da `Onaylandı` randevu; başlangıca **30 dakikadan fazla** olmalı → aksi `409`
+  "Görüşmeye 30 dakikadan az kaldığı için randevu iptal edilemez.". İptal edilen dilim yeniden boş görünür.
+  `cancelReason` → "Öğrenci tarafından iptal edildi."
+- **H6 – Liste:** öğrenci yalnız kendi randevularını, öğretim üyesi yalnız kendi dilimlerine gelenleri görür (Sprint 1'deki gibi).
+  Dört durumun hepsi listede kalır (iptal/ret edilenler dahil).
+- **H7 – Gün kapatma:** `date` `YYYY-MM-DD`, bugün ya da ileri bir tarih, Pazartesi–Cuma → aksi `400`;
+  aynı gün ikinci kez kapatılamaz → `409`; `reason` zorunlu, 1–200 karakter.
+  O günün `Beklemede`/`Onaylandı` randevuları `İptal edildi` olur, `cancelReason` = verilen gerekçe.
+  Kapalı günün dilimleri `/teachers/:id/slots`'ta görünmez ve o güne randevu alınamaz (`400`).
+- **H8 – Not:** yalnız `Onaylandı` ve geçmiş randevuya → aksi `409`; `note` 1–1000 karakter → aksi `400`.
+  Aynı endpoint notu günceller. Not yalnız öğretim üyesinin yanıtında döner.
