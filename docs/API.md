@@ -66,7 +66,8 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
 
 ## Sprint 2 (H4–H8) — kesinleşti
 
-Durum: sözleşme hazır, backend sırayla H4 → H5 → H6 → H7 → H8 olarak ekleniyor. Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
+Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`); sırada H5 → H6 → H7 → H8.
+Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
 
 ### Appointment nesnesine eklenen alanlar
 
