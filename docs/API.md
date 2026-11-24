@@ -21,7 +21,7 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
 
 ## Sprint 1 (H1–H3) — kesinleşti
 
-Durum: H1 (`/auth/*`) backend'de hazır. H2, H3 sırada.
+Durum: H1 (`/auth/*`) ve H2 (`/office-hours`, `/teachers`, `/teachers/:id/slots`) backend'de hazır. H3 randevu oluşturma/listeleme sırada.
 
 | Hikâye | Endpoint | Yetki | İstek | Başarılı yanıt |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,10 @@ Durum: H1 (`/auth/*`) backend'de hazır. H2, H3 sırada.
 - Kayıt: e-posta benzersiz (büyük/küçük harf duyarsız) → aksi `409`; parola ≥ 8 karakter → aksi `400`;
   kayıtla açılan hesap **her zaman** `student` (gövdede `role` gelse de yok sayılır).
 - Giriş: yanlış e-posta ya da parolada aynı genel mesaj → `401` "E-posta veya parola hatalı."
-- Ofis saati: `endTime > startTime`, aralık ≥ 15 dk, aynı gün çakışma yok → aksi `400`/`409`.
+- Ofis saati: gün Pazartesi–Cuma, saat `HH:MM`, `endTime > startTime`, aralık ≥ 15 dk → aksi `400`;
+  aynı gün çakışma → `409` (yan yana aralıklar, ör. 10:00–11:00 ve 11:00–12:00, çakışma sayılmaz).
+  Aralık 15 dakikalık dilimlere bölünür, 15 dakikadan kısa artık atılır.
+- Dilimler: bugünden itibaren 14 gün, yalnız İstanbul saatine göre başlamamış ve beklemede/onaylı randevusu olmayan dilimler.
 - Randevu: `topic` boş değil ve ≤ 200 karakter; dilim geçerli, ileri tarihli ve boş; aynı dilime ikinci istek `409`.
 
 ## Sprint 2 (H4–H8) — taslak
