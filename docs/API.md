@@ -66,7 +66,7 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
 
 ## Sprint 2 (H4–H8) — kesinleşti
 
-Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`), **H5 hazır** (`cancel`, `canCancel`), **H6 hazır** (liste sırası ve `isPast`); sırada H7 → H8.
+Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`), **H5 hazır** (`cancel`, `canCancel`), **H6 hazır** (liste sırası ve `isPast`), **H7 hazır** (`/closed-days`); sırada H8.
 Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
 
 ### Appointment nesnesine eklenen alanlar
@@ -118,7 +118,8 @@ Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği 
   Dört durumun hepsi listede kalır (iptal/ret edilenler dahil).
 - **H7 – Gün kapatma:** `date` `YYYY-MM-DD`, bugün ya da ileri bir tarih, Pazartesi–Cuma → aksi `400`;
   aynı gün ikinci kez kapatılamaz → `409`; `reason` zorunlu, 1–200 karakter.
-  O günün `Beklemede`/`Onaylandı` randevuları `İptal edildi` olur, `cancelReason` = verilen gerekçe.
+  O günün **henüz başlamamış** `Beklemede`/`Onaylandı` randevuları `İptal edildi` olur, `cancelReason` = verilen gerekçe
+  (bugün kapatılırsa saati geçmiş randevulara dokunulmaz). Gün kaydı ve iptaller tek işlemde (transaction) yapılır.
   Kapalı günün dilimleri `/teachers/:id/slots`'ta görünmez ve o güne randevu alınamaz (`400`).
 - **H8 – Not:** yalnız `Onaylandı` ve geçmiş randevuya → aksi `409`; `note` 1–1000 karakter → aksi `400`.
   Aynı endpoint notu günceller. Not yalnız öğretim üyesinin yanıtında döner.

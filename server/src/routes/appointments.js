@@ -115,6 +115,9 @@ router.post('/', requireRole('student'), (req, res) => {
   if (!slot) {
     throw new HttpError(400, 'Seçilen dilim geçersiz ya da artık uygun değil. Lütfen listeyi yenileyin.')
   }
+  if (slot.closed) {
+    throw new HttpError(400, 'Öğretim üyesi bu günü kapattı. Lütfen başka bir gün seçin.')
+  }
   if (slot.taken) {
     throw new HttpError(409, SLOT_TAKEN)
   }

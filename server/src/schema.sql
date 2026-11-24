@@ -46,3 +46,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_slot
   WHERE status IN ('pending', 'approved');
 
 CREATE INDEX IF NOT EXISTS idx_appointments_student ON appointments (student_id, date);
+
+-- Öğretim üyesinin kapattığı (izinli) günler (H7). Kapalı günün dilimleri listelenmez ve alınamaz.
+CREATE TABLE IF NOT EXISTS closed_days (
+  id         INTEGER PRIMARY KEY,
+  teacher_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  date       TEXT    NOT NULL,           -- 'YYYY-MM-DD'
+  reason     TEXT    NOT NULL CHECK (length(reason) BETWEEN 1 AND 200),
+  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (teacher_id, date)
+);

@@ -4,6 +4,7 @@ import authRoutes from './routes/auth.js'
 import officeHourRoutes from './routes/officeHours.js'
 import teacherRoutes from './routes/teachers.js'
 import appointmentRoutes from './routes/appointments.js'
+import closedDayRoutes from './routes/closedDays.js'
 import { HttpError } from './lib/httpError.js'
 
 const app = express()
@@ -15,6 +16,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/office-hours', officeHourRoutes)
 app.use('/api/teachers', teacherRoutes)
 app.use('/api/appointments', appointmentRoutes)
+app.use('/api/closed-days', closedDayRoutes)
 
 // Bilinmeyen /api adresleri
 app.use('/api', () => {
