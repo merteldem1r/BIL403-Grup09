@@ -76,3 +76,13 @@ export function formatDateTr(date) {
 export function hasStarted(date, time, now = nowInIstanbul()) {
   return `${date} ${time}` <= `${now.date} ${now.time}`
 }
+
+/** Verilen tarih/saate (İstanbul) kaç dakika var? Geçmişse negatif. */
+export function minutesUntil(date, time, now = nowInIstanbul()) {
+  const toEpochMinutes = (d, t) => {
+    const [y, mo, day] = d.split('-').map(Number)
+    const [h, mi] = t.split(':').map(Number)
+    return Date.UTC(y, mo - 1, day, h, mi) / 60000
+  }
+  return toEpochMinutes(date, time) - toEpochMinutes(now.date, now.time)
+}

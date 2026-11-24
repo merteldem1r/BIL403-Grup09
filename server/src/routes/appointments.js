@@ -2,8 +2,8 @@ import { Router } from 'express'
 import db from '../db.js'
 import { HttpError } from '../lib/httpError.js'
 import { slotEnd, slotId, slotLabel } from '../lib/slots.js'
-import { STATUS_LABELS } from '../lib/status.js'
-import { hasStarted, nowInIstanbul } from '../lib/time.js'
+import { ACTIVE_STATUSES, CANCEL_MIN_MINUTES, STATUS_LABELS } from '../lib/status.js'
+import { hasStarted, minutesUntil, nowInIstanbul } from '../lib/time.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { findSlot } from '../services/availability.js'
 
@@ -37,9 +37,21 @@ const decide = db.prepare(`
   WHERE id = @id AND teacher_id = @teacherId AND status = 'pending'
 `)
 
+const cancel = db.prepare(`
+  UPDATE appointments SET status = 'cancelled', cancel_reason = @reason
+  WHERE id = @id AND student_id = @studentId AND status IN ('pending', 'approved')
+`)
+
 const SLOT_TAKEN = 'Bu dilim az önce başka bir öğrenci tarafından alındı. Lütfen başka bir dilim seçin.'
 const NOT_FOUND = 'Randevu bulunamadı.'
 const NOT_DECIDABLE = 'Yalnız beklemedeki ve henüz başlamamış randevular onaylanabilir ya da reddedilebilir.'
+const NOT_CANCELLABLE = 'Yalnız beklemedeki ya da onaylanmış randevular iptal edilebilir.'
+const TOO_LATE_TO_CANCEL = `Görüşmeye ${CANCEL_MIN_MINUTES} dakikadan az kaldığı için randevu iptal edilemez.`
+const STUDENT_CANCEL_REASON = 'Öğrenci tarafından iptal edildi.'
+
+/** H5 kuralı — hem canCancel alanı hem iptal isteği bunu kullanır, ikisi hiçbir zaman ayrışmaz. */
+const isCancellable = (row, now) =>
+  ACTIVE_STATUSES.includes(row.status) && minutesUntil(row.date, row.start_time, now) > CANCEL_MIN_MINUTES
 
 const baseDto = (row) => ({
   id: row.id,
@@ -69,6 +81,7 @@ const toDto = (row, viewer, now = nowInIstanbul()) => {
     ...baseDto(row),
     isPast,
     canDecide: isTeacher && row.status === 'pending' && !isPast,
+    canCancel: !isTeacher && isCancellable(row, now),
   }
 }
 
@@ -155,3 +168,18 @@ router.patch('/:id/reject', requireRole('teacher'), (req, res) => {
 })
 
 export default router
+
+// H5: Öğrenci kendi randevusunu, görüşmeye 30 dakikadan fazla varsa iptal eder; dilim yeniden boşalır.
+router.patch('/:id/cancel', requireRole('student'), (req, res) => {
+  const id = Number(req.params.id)
+  const row = Number.isInteger(id) ? findById.get(id) : undefined
+  if (!row || row.student_id !== req.user.id) throw new HttpError(404, NOT_FOUND)
+
+  if (!ACTIVE_STATUSES.includes(row.status)) throw new HttpError(409, NOT_CANCELLABLE)
+  if (!isCancellable(row, nowInIstanbul())) throw new HttpError(409, TOO_LATE_TO_CANCEL)
+
+  const { changes } = cancel.run({ id: row.id, studentId: req.user.id, reason: STUDENT_CANCEL_REASON })
+  if (changes !== 1) throw new HttpError(409, NOT_CANCELLABLE)
+
+  res.json(toDto(findById.get(row.id), req.user))
+})
