@@ -12,6 +12,7 @@ router.use(requireAuth)
 
 const MAX_TOPIC = 200
 const MAX_REASON = 200
+const MAX_NOTE = 1000
 
 const SELECT_APPOINTMENT = `
   SELECT a.*, t.name AS teacher_name, s.name AS student_name
@@ -42,11 +43,17 @@ const cancel = db.prepare(`
   WHERE id = @id AND student_id = @studentId AND status IN ('pending', 'approved')
 `)
 
+const saveNote = db.prepare(`
+  UPDATE appointments SET note = @note
+  WHERE id = @id AND teacher_id = @teacherId AND status = 'approved'
+`)
+
 const SLOT_TAKEN = 'Bu dilim az önce başka bir öğrenci tarafından alındı. Lütfen başka bir dilim seçin.'
 const NOT_FOUND = 'Randevu bulunamadı.'
 const NOT_DECIDABLE = 'Yalnız beklemedeki ve henüz başlamamış randevular onaylanabilir ya da reddedilebilir.'
 const NOT_CANCELLABLE = 'Yalnız beklemedeki ya da onaylanmış randevular iptal edilebilir.'
 const TOO_LATE_TO_CANCEL = `Görüşmeye ${CANCEL_MIN_MINUTES} dakikadan az kaldığı için randevu iptal edilemez.`
+const NOT_NOTABLE = 'Not yalnız gerçekleşmiş (geçmiş ve onaylanmış) randevulara eklenebilir.'
 const STUDENT_CANCEL_REASON = 'Öğrenci tarafından iptal edildi.'
 
 /** H5 kuralı — hem canCancel alanı hem iptal isteği bunu kullanır, ikisi hiçbir zaman ayrışmaz. */
@@ -82,6 +89,9 @@ const toDto = (row, viewer, now = nowInIstanbul()) => {
     isPast,
     canDecide: isTeacher && row.status === 'pending' && !isPast,
     canCancel: !isTeacher && isCancellable(row, now),
+    canAddNote: isTeacher && row.status === 'approved' && isPast,
+    // H8: not yalnız öğretim üyesine döner; öğrenci yanıtında alan hiç yer almaz.
+    ...(isTeacher && { note: row.note }),
   }
 }
 
@@ -183,6 +193,25 @@ router.patch('/:id/cancel', requireRole('student'), (req, res) => {
 
   const { changes } = cancel.run({ id: row.id, studentId: req.user.id, reason: STUDENT_CANCEL_REASON })
   if (changes !== 1) throw new HttpError(409, NOT_CANCELLABLE)
+
+  res.json(toDto(findById.get(row.id), req.user))
+})
+
+// H8: Öğretim üyesi gerçekleşmiş (geçmiş + onaylı) randevuya not ekler ya da notu günceller.
+router.put('/:id/note', requireRole('teacher'), (req, res) => {
+  const row = findOwnAsTeacher(req)
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim() : ''
+  if (!note) {
+    throw new HttpError(400, 'Not boş olamaz.')
+  }
+  if (note.length > MAX_NOTE) {
+    throw new HttpError(400, `Not en fazla ${MAX_NOTE} karakter olabilir.`)
+  }
+  if (row.status !== 'approved' || !hasStarted(row.date, row.start_time)) {
+    throw new HttpError(409, NOT_NOTABLE)
+  }
+  const { changes } = saveNote.run({ id: row.id, teacherId: req.user.id, note })
+  if (changes !== 1) throw new HttpError(409, NOT_NOTABLE)
 
   res.json(toDto(findById.get(row.id), req.user))
 })
