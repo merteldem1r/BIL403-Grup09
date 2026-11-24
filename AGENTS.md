@@ -1,0 +1,72 @@
+# AGENTS.md
+
+Bu depoda çalışan yapay zekâ ajanları (Claude Code, Codex, Copilot vb.) ve yeni ekip üyeleri için kısa yönerge.
+Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Proje
+
+**Ofis Saati Randevu Sistemi** — BIL403 Grup 09 dönem projesi.
+Öğretim üyeleri haftalık ofis saatlerini tanımlar, sistem bunları 15 dakikalık dilimlere böler;
+öğrenciler önümüzdeki 2 haftadaki boş dilimlerden konu yazarak randevu alır, öğretim üyesi onaylar ya da reddeder.
+
+- **Gereksinimler:** GitHub Issues H1–H8 (kullanıcı hikâyeleri). Her issue'nun gövdesindeki **kabul ölçütleri** esastır.
+  Bir hikâye üzerinde çalışmadan önce oku: `gh issue view <no>`.
+- **Sprintler:** GitHub Milestones. Sprint 1 = H1–H3 (bitiş 29.11.2026), Sprint 2 = H4–H8 + güvenlik/kalite (bitiş 13.12.2026).
+- **Pano:** GitHub Projects → "OfisSaati Sprint Panosu" (Yapılacak → Yapılıyor → Bitti).
+- Etiketler: `Zorunlu` (olmazsa olmaz), `Önemli` (zaman kalırsa).
+
+## Ekip ve sahiplik
+
+| Kişi | GitHub | Rol | Alan |
+| --- | --- | --- | --- |
+| Tuba Hatun Aydın | `tubahatnaydin` | Ürün sahibi | Issue'lar, belgeler, testler |
+| Mert Eldemir | `merteldem1r` | Scrum Master | Backend (`server/`), sprint toplantıları ve notları (`docs/sprints/`) |
+| Yusuf Alp Aydın | `tottismo` | Geliştirici | Frontend (`client/`), ekranlar |
+
+Bir ajan yalnız kendisine verilen alanı değiştirir. Başka birinin alanına dokunmak gerekirse PR açıklamasında belirtilir.
+
+## Teknoloji ve komutlar
+
+Node.js 22 (`.nvmrc`), npm workspaces. Frontend React 19 + Vite; backend Express 5 + SQLite (better-sqlite3, senkron API).
+
+```bash
+npm install          # kökten; iki workspace'i birden kurar
+npm run dev          # API :4000 + client :5173 (client /api isteklerini proxy'ler)
+npm run lint         # oxlint (client)
+npm test             # node:test (server)
+npm run build        # client production build
+```
+
+İşi bitirmeden önce `npm run lint && npm test && npm run build` çalıştır; CI aynılarını PR'larda çalıştırır.
+
+## Klasör yapısı
+
+```
+client/src/
+  App.jsx                 # role göre ekran seçimi (teacher / student)
+  components/             # AuthScreen, TeacherDashboard, StudentDashboard
+  services/api.js         # backend'e TEK erişim noktası; VITE_USE_MOCK=false ile gerçek API
+  styles/ui.js            # ortak inline stil nesneleri
+server/src/
+  app.js                  # Express uygulaması (route'lar burada bağlanır) — testler bunu import eder
+  index.js                # yalnızca app.listen
+  db.js                   # SQLite bağlantısı; açılışta schema.sql çalıştırılır
+  schema.sql              # CREATE TABLE IF NOT EXISTS ...
+  routes/  middleware/  lib/   # (planlanan) bkz. docs/ARCHITECTURE.md
+server/test/*.test.js     # node:test + gerçek HTTP, bellek içi veritabanı (test/helpers.js)
+docs/                     # API sözleşmesi, mimari, sprint notları
+```
+
+## Kurallar
+
+- **API sözleşmesi `docs/API.md`'dir.** Endpoint, alan adı ya da durum değeri değişirse aynı PR'da belgeyi güncelle.
+  Frontend backend'e yalnız `client/src/services/api.js` üzerinden erişir.
+- **Doğrulama her zaman sunucuda da yapılır.** İstemcideki kontroller yalnız kullanıcı deneyimi içindir
+  (ör. H5'teki 30 dakika kuralı, H3'teki çift rezervasyon).
+- Hata yanıtı: uygun HTTP kodu + `{ "error": "Türkçe, kullanıcıya gösterilebilir açıklama" }`.
+- SQL'de yalnız parametreli sorgu: `db.prepare('... WHERE id = ?').get(id)`. String birleştirme yok.
+- Parolalar bcrypt ile hash'lenir, asla düz metin saklanmaz/loglanmaz. Gerçek kişisel veri (KVKK) kullanılmaz.
+- Kullanıcıya görünen metinler Türkçe; kod tanımlayıcıları (değişken, tablo, endpoint) İngilizce.
+- Şema değişince yerel `server/data/app.db*` dosyalarını sil (şema `IF NOT EXISTS` ile çalışır, migration yok).
+- Her yeni endpoint için `server/test/` altında en az bir başarılı ve bir hatalı durum testi yaz.
+- Branch: `feat/…`, `fix/…`, `docs/…`. Commit: Conventional Commits (`feat(server): …`). `main`'e doğrudan push yok.

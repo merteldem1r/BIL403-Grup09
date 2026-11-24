@@ -1,0 +1,7 @@
+# Değişikliğe göre otomatik inceleyici atanır (son eşleşen satır geçerlidir).
+*                @merteldem1r
+/client/         @tottismo
+/server/         @merteldem1r
+/server/test/    @merteldem1r @tubahatnaydin
+/docs/           @tubahatnaydin
+/docs/sprints/   @merteldem1r
