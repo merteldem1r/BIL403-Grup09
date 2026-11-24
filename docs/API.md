@@ -66,7 +66,7 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
 
 ## Sprint 2 (H4–H8) — kesinleşti
 
-Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`), **H5 hazır** (`cancel`, `canCancel`); sırada H6 → H7 → H8.
+Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`), **H5 hazır** (`cancel`, `canCancel`), **H6 hazır** (liste sırası ve `isPast`); sırada H7 → H8.
 Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
 
 ### Appointment nesnesine eklenen alanlar
@@ -94,7 +94,7 @@ Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği 
 | H4 | `PATCH /api/appointments/:id/approve` | teacher (kendi dilimi) | — | `200` `Appointment` (`status: "Onaylandı"`) |
 | H4 | `PATCH /api/appointments/:id/reject` | teacher (kendi dilimi) | `{ reason }` | `200` `Appointment` (`status: "Reddedildi"`, `rejectReason`) |
 | H5 | `PATCH /api/appointments/:id/cancel` | student (kendi randevusu) | — | `200` `Appointment` (`status: "İptal edildi"`) |
-| H6 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` — tarih/saat **artan** sırada; frontend `isPast` ile "Yaklaşan" ve "Geçmiş" diye ayırır |
+| H6 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` — tarih/saat **artan** sırada; frontend `isPast` ile "Yaklaşan" ve "Geçmiş" diye ayırır (geçmişi en yeniden eskiye göstermek için o listeyi ters çevirir) |
 | H7 | `GET /api/closed-days` | teacher | — | `200` `[ClosedDay]` — bugünden itibaren, tarih sırasıyla |
 | H7 | `POST /api/closed-days` | teacher | `{ date, reason }` | `201` `{ closedDay: ClosedDay, cancelledCount }` |
 | H8 | `PUT /api/appointments/:id/note` | teacher (kendi dilimi) | `{ note }` | `200` `Appointment` (`note` dolu) |
