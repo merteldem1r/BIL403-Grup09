@@ -2,7 +2,7 @@ import { Router } from 'express'
 import db from '../db.js'
 import { HttpError } from '../lib/httpError.js'
 import { splitRange, SLOT_MINUTES } from '../lib/slots.js'
-import { dayName, dayNumber, isValidTime, toMinutes } from '../lib/time.js'
+import { dayName, dayNumber, hasStarted, isValidTime, isoWeekday, nowInIstanbul, toMinutes } from '../lib/time.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 
 const router = Router()
@@ -18,6 +18,15 @@ const findOverlap = db.prepare(
 const insert = db.prepare(
   'INSERT INTO office_hours (teacher_id, day, start_time, end_time) VALUES (?, ?, ?, ?)'
 )
+
+const findOwn = db.prepare('SELECT * FROM office_hours WHERE id = ? AND teacher_id = ?')
+const remove = db.prepare('DELETE FROM office_hours WHERE id = ?')
+// Aralığın saatlerine düşen, bugünden itibaren aktif randevular (gün eşleşmesi JS'te yapılır)
+const activeInTimeRange = db.prepare(`
+  SELECT date, start_time FROM appointments
+  WHERE teacher_id = ? AND date >= ? AND start_time >= ? AND start_time < ?
+    AND status IN ('pending', 'approved')
+`)
 
 const toDto = (row) => ({
   id: row.id,
@@ -60,6 +69,29 @@ router.post('/', (req, res) => {
   })
 
   res.status(201).json(toDto(create()))
+})
+
+// H9: Ofis saati aralığını silme. Aralıkta ileri tarihli aktif randevu varsa engellenir:
+// öğretim üyesi önce bu randevuları reddeder ya da iptal eder (randevular sessizce kaybolmaz).
+router.delete('/:id', (req, res) => {
+  const range = findOwn.get(Number(req.params.id), req.user.id)
+  if (!range) throw new HttpError(404, 'Ofis saati aralığı bulunamadı.')
+
+  const remove_ = db.transaction(() => {
+    const now = nowInIstanbul()
+    const blocking = activeInTimeRange
+      .all(req.user.id, now.date, range.start_time, range.end_time)
+      .filter((a) => isoWeekday(a.date) === range.day && !hasStarted(a.date, a.start_time, now))
+    if (blocking.length > 0) {
+      throw new HttpError(
+        409,
+        `Bu aralıkta ${blocking.length} yaklaşan randevu var. Silmeden önce bu randevuları reddedin ya da iptal edin.`
+      )
+    }
+    remove.run(range.id)
+  })
+  remove_()
+  res.status(204).end()
 })
 
 export default router

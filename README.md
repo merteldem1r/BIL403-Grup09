@@ -20,6 +20,7 @@
 | [docs/API.md](docs/API.md) | Frontend–backend API sözleşmesi |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mimari, veri modeli, önemli kararlar |
 | [docs/UI.md](docs/UI.md) | Arayüz rehberi: renk paleti, tipografi, bileşenler, animasyonlar |
+| [docs/QUALITY.md](docs/QUALITY.md) | Test kapsamı, güvenlik önlemleri, elle test listesi |
 | [docs/sprints/](docs/sprints/) | Sprint planlama ve toplantı notları |
 | [AGENTS.md](AGENTS.md) | Yapay zekâ ajanları için proje yönergesi (Claude Code `CLAUDE.md` üzerinden okur) |
 
@@ -66,6 +67,15 @@ Uygulamaları ayrı ayrı başlatmak için:
 ```bash
 npm run dev -w server
 npm run dev -w client
+```
+
+### Demo (tek sunucu)
+
+Arayüzü derleyip API ile birlikte tek adresten çalıştırmak için:
+
+```bash
+npm run build   # client/dist (her zaman gerçek API'yi kullanır)
+npm start       # http://localhost:4000 — arayüz + API
 ```
 
 ## Klasör Yapısı
@@ -123,6 +133,8 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 | `npm run build` | Client'ın production build'ini alır       |
 | `npm run lint`  | Client kodunu oxlint ile denetler         |
 | `npm test`      | Server testlerini çalıştırır (node:test)  |
+| `npm start`     | Server'ı başlatır; `client/dist` varsa arayüzü de sunar |
+| `npm run coverage` | Server testlerini kapsam raporuyla çalıştırır |
 
 Her PR'da GitHub Actions (`.github/workflows/ci.yml`) lint, build ve testleri çalıştırır.
 

@@ -21,6 +21,33 @@ const insertStudent = db.prepare(
 // hangi e-postaların kayıtlı olduğu anlaşılamaz.
 const DUMMY_HASH = bcrypt.hashSync('zamanlama-icin-sahte-parola', config.bcryptRounds)
 
+// Basit giriş denemesi sınırı (bellek içi): aynı IP + e-posta için 15 dakikada 10 hatalı deneme.
+// Başarılı girişte sayaç sıfırlanır. Tek sunuculu demo için yeterli.
+const MAX_FAILED_LOGINS = 10
+const LOGIN_WINDOW_MS = 15 * 60 * 1000
+const failedLogins = new Map() // key → { count, resetAt }
+
+function loginKey(req, email) {
+  return `${req.ip}|${email}`
+}
+function isLoginBlocked(key) {
+  const entry = failedLogins.get(key)
+  if (!entry) return false
+  if (entry.resetAt <= Date.now()) {
+    failedLogins.delete(key)
+    return false
+  }
+  return entry.count >= MAX_FAILED_LOGINS
+}
+function recordFailedLogin(key) {
+  const entry = failedLogins.get(key)
+  if (!entry || entry.resetAt <= Date.now()) {
+    failedLogins.set(key, { count: 1, resetAt: Date.now() + LOGIN_WINDOW_MS })
+  } else {
+    entry.count++
+  }
+}
+
 const publicUser = ({ id, name, email, role }) => ({ id, name, email, role })
 
 const signToken = (user) =>
@@ -76,13 +103,20 @@ router.post('/login', async (req, res) => {
   const email = asString(body.email).trim().toLowerCase()
   const password = asString(body.password)
 
+  const key = loginKey(req, email)
+  if (isLoginBlocked(key)) {
+    throw new HttpError(429, 'Çok fazla hatalı giriş denemesi. Lütfen 15 dakika sonra tekrar deneyin.')
+  }
+
   const user = email ? findByEmail.get(email) : undefined
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH)
 
   if (!user || !ok) {
+    recordFailedLogin(key)
     throw new HttpError(401, 'E-posta veya parola hatalı.')
   }
 
+  failedLogins.delete(key)
   res.json({ user: publicUser(user), token: signToken(user) })
 })
 

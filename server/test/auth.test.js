@@ -111,3 +111,47 @@ test('bilinmeyen /api adresi 404 { error } döner', async () => {
   assert.equal(res.status, 404)
   assert.ok(res.body.error)
 })
+
+describe('Giriş denemesi sınırı ve güvenlik başlıkları', () => {
+  test('10 hatalı denemeden sonra doğru parola da 429 alır; başka e-posta etkilenmez', async () => {
+    const api = await startTestServer()
+    try {
+      const login = (password, email = 'ayse@medeniyet.edu.tr') =>
+        api.request('POST', '/auth/login', { body: { email, password } })
+      for (let i = 0; i < 10; i++) assert.equal((await login('yanlis-parola')).status, 401)
+      const blocked = await login('password123')
+      assert.equal(blocked.status, 429)
+      assert.match(blocked.body.error, /15 dakika/)
+      assert.equal((await login('password123', 'ahmet@medeniyet.edu.tr')).status, 200)
+    } finally {
+      api.close()
+    }
+  })
+
+  test('başarılı giriş sayacı sıfırlar', async () => {
+    const api = await startTestServer()
+    try {
+      const email = 'sayac@ornek.edu.tr'
+      await api.request('POST', '/auth/register', { body: { email, password: 'password123' } })
+      const login = (password) => api.request('POST', '/auth/login', { body: { email, password } })
+      for (let i = 0; i < 9; i++) await login('yanlis-parola')
+      assert.equal((await login('password123')).status, 200)
+      for (let i = 0; i < 9; i++) await login('yanlis-parola')
+      assert.equal((await login('password123')).status, 200)
+    } finally {
+      api.close()
+    }
+  })
+
+  test('yanıtlarda güvenlik başlıkları var, X-Powered-By yok', async () => {
+    const api = await startTestServer()
+    try {
+      const res = await fetch(`${api.baseUrl}/health`)
+      assert.equal(res.headers.get('x-powered-by'), null)
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+      assert.equal(res.headers.get('x-frame-options'), 'DENY')
+    } finally {
+      api.close()
+    }
+  })
+})

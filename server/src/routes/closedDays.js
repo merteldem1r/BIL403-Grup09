@@ -15,6 +15,8 @@ const listUpcoming = db.prepare(
 )
 const insert = db.prepare('INSERT INTO closed_days (teacher_id, date, reason) VALUES (?, ?, ?)')
 const findById = db.prepare('SELECT id, date, reason FROM closed_days WHERE id = ?')
+const findOwn = db.prepare('SELECT id, date FROM closed_days WHERE id = ? AND teacher_id = ?')
+const remove = db.prepare('DELETE FROM closed_days WHERE id = ?')
 
 // O günün henüz başlamamış aktif randevuları iptal edilir. Bugün kapatılıyorsa saati geçmiş
 // randevulara dokunulmaz (görüşme yapılmış olabilir; H8 notu onlara eklenir).
@@ -69,6 +71,15 @@ router.post('/', (req, res) => {
   }
 
   res.status(201).json({ closedDay: toDto(findById.get(result.id)), cancelledCount: result.cancelledCount })
+})
+
+// H9: Kapatılan günü yeniden açar. O gün iptal edilen randevular geri gelmez; yalnız dilimler yeniden boş görünür.
+router.delete('/:id', (req, res) => {
+  const day = findOwn.get(Number(req.params.id), req.user.id)
+  if (!day) throw new HttpError(404, 'Kapalı gün bulunamadı.')
+  if (day.date < nowInIstanbul().date) throw new HttpError(409, 'Geçmiş bir gün yeniden açılamaz.')
+  remove.run(day.id)
+  res.status(204).end()
 })
 
 export default router

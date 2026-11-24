@@ -77,7 +77,7 @@ Frontend ekranları gerçek API'ye `VITE_USE_MOCK=false` ile bağlanabilir.
 {
   // ... Sprint 1 alanları (id, teacherName, studentName, slotLabel, topic, status, rejectReason, cancelReason)
   "isPast": false,       // H6: başlangıç zamanı geçti mi (İstanbul saati)
-  "canCancel": true,     // H5: öğrenci için — iptal düğmesi etkin mi (beklemede/onaylı ve başlangıca > 30 dk)
+  "canCancel": true,     // H5 öğrenci: beklemede/onaylı ve başlangıca > 30 dk · H9 öğretim üyesi: onaylı ve başlamamış
   "canDecide": false,    // H4: öğretim üyesi için — onayla/reddet düğmeleri etkin mi (beklemede ve geçmemiş)
   "canAddNote": false,   // H8: öğretim üyesi için — not eklenebilir mi (onaylı ve geçmiş)
   "note": null           // H8: yalnız öğretim üyesine döner; öğrenci yanıtında bu alan hiç yoktur
@@ -123,3 +123,23 @@ Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği 
   Kapalı günün dilimleri `/teachers/:id/slots`'ta görünmez ve o güne randevu alınamaz (`400`).
 - **H8 – Not:** yalnız `Onaylandı` ve geçmiş randevuya → aksi `409`; `note` boşluklar atıldıktan sonra 1–1000 karakter → aksi `400`.
   Aynı endpoint notu günceller. Not yalnız öğretim üyesinin yanıtında döner.
+
+## H9 — Eksik işlevler ve demo hazırlığı
+
+Durum: **backend hazır.** Ürün sahibinin kararı gelene kadar issue #21'deki önerilen seçenekler uygulandı.
+
+| Endpoint | Yetki | İstek | Başarılı yanıt |
+| --- | --- | --- | --- |
+| `DELETE /api/office-hours/:id` | teacher (kendi aralığı) | — | `204` |
+| `DELETE /api/closed-days/:id` | teacher (kendi günü) | — | `204` |
+| `PATCH /api/appointments/:id/cancel` | **teacher** (kendi dilimi) | `{ reason }` | `200` `Appointment` (`status: "İptal edildi"`, `cancelReason`) |
+
+- **Ofis saati silme:** aralığın gününe ve saatlerine düşen, henüz başlamamış `Beklemede`/`Onaylandı` randevu varsa `409`
+  ("Bu aralıkta N yaklaşan randevu var..."). Öğretim üyesi önce bu randevuları reddeder ya da iptal eder. Başkasının aralığı `404`.
+  Silinen aralığın dilimleri listeden kalkar.
+- **Günü yeniden açma:** yalnız bugün ya da ileri bir gün → geçmiş gün `409`. O gün iptal edilen randevular geri gelmez; yalnız dilimler yeniden boş görünür.
+- **Öğretim üyesinin iptali:** aynı `/cancel` endpoint'i; öğretim üyesi için gerekçe zorunlu (1–200 karakter → aksi `400`),
+  yalnız `Onaylandı` ve başlamamış randevu → aksi `409` (beklemedeki için "reddet" kullanılır). Dilim yeniden boşalır.
+  Düğme için yine `canCancel` alanına bakılır.
+- **Giriş denemesi sınırı:** aynı IP + e-posta için 15 dakikada 10 hatalı giriş → `429`
+  "Çok fazla hatalı giriş denemesi. Lütfen 15 dakika sonra tekrar deneyin." Başarılı giriş sayacı sıfırlar.

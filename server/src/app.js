@@ -1,4 +1,7 @@
 import express from 'express'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import './db.js'
 import authRoutes from './routes/auth.js'
 import officeHourRoutes from './routes/officeHours.js'
@@ -9,7 +12,18 @@ import { HttpError } from './lib/httpError.js'
 
 const app = express()
 
-app.use(express.json())
+// Temel güvenlik başlıkları (ek bağımlılık olmadan)
+app.disable('x-powered-by')
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  })
+  next()
+})
+
+app.use(express.json({ limit: '20kb' }))
 
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRoutes)
@@ -22,6 +36,14 @@ app.use('/api/closed-days', closedDayRoutes)
 app.use('/api', () => {
   throw new HttpError(404, 'İstenen adres bulunamadı.')
 })
+
+// Derlenmiş arayüz (npm run build → client/dist) varsa aynı sunucudan sunulur:
+// `npm run build && npm start` ile tüm uygulama tek adreste çalışır. Geliştirmede Vite kullanılır.
+const clientDist = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'client', 'dist')
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist))
+  app.get('/{*path}', (req, res) => res.sendFile(join(clientDist, 'index.html')))
+}
 
 // Tüm hatalar { error } biçiminde döner (bkz. docs/API.md)
 app.use((err, req, res, next) => {

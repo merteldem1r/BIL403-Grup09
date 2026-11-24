@@ -112,13 +112,17 @@ describe('PATCH /api/appointments/:id/cancel (H5)', () => {
   test('öğrenci yalnız kendi randevusunu iptal edebilir', async () => {
     const apt = await bookNext()
     assert.equal((await cancel(apt.id, otherStudent)).status, 404)
-    assert.equal((await cancel(apt.id, teacher)).status, 403)
+    // Öğretim üyesi beklemedeki randevuyu iptal edemez (onun için "reddet" var) — bkz. teacherCancel.test.js
+    const asTeacher = await api.request('PATCH', `/appointments/${apt.id}/cancel`, { token: teacher, body: { reason: 'x' } })
+    assert.equal(asTeacher.status, 409)
     assert.equal((await cancel(99999)).status, 404)
     assert.equal((await api.request('PATCH', `/appointments/${apt.id}/cancel`)).status, 401)
     assert.equal((await list(student)).find((a) => a.id === apt.id).status, 'Beklemede')
   })
 
-  test('öğretim üyesinin yanıtında canCancel her zaman false', async () => {
-    assert.ok((await list(teacher)).every((a) => a.canCancel === false))
+  test('öğretim üyesinin yanıtında canCancel yalnız onaylı ve başlamamış randevuda true', async () => {
+    for (const a of await list(teacher)) {
+      assert.equal(a.canCancel, a.status === 'Onaylandı' && !a.isPast, `${a.id} ${a.status}`)
+    }
   })
 })
