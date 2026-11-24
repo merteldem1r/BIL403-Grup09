@@ -1,6 +1,6 @@
 ---
 name: ui-screen
-description: Add or change a frontend screen, card or component in client/ while keeping the existing design system (CSS variables, app.css classes, common.jsx parts, animations, dark mode, mock/real API parity). Use for any React UI work in client/src, e.g. the Sprint 2 screens for H4-H8.
+description: Add or change a frontend screen, card or component in client/ while keeping the existing design system (CSS variables, app.css classes, common.jsx parts, animations, dark mode, mock/real API parity). Use for any React UI work in client/src, e.g. the Sprint 2 screens for H4-H9 listed in docs/UI.md "Yapılacak ekranlar".
 ---
 
 # Frontend ekranı / bileşeni

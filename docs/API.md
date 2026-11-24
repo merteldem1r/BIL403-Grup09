@@ -11,13 +11,41 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
   Token yoksa/geçersizse `401`, rol uygun değilse `403`. Token 7 gün geçerlidir.
 - **Örnek öğretim üyeleri** (seed): `ahmet@medeniyet.edu.tr`, `ayse@medeniyet.edu.tr` — parola `password123`.
 - **Hata biçimi:** `{ "error": "Kullanıcıya gösterilebilir Türkçe açıklama" }`. Frontend bu metni doğrudan gösterir.
-  Kodlar: `400` geçersiz girdi, `401` giriş gerekli, `403` yetki yok, `404` bulunamadı, `409` çakışma (ör. e-posta ya da dilim dolu).
+  Kodlar: `400` geçersiz girdi, `401` giriş gerekli / oturum süresi doldu, `403` yetki yok, `404` bulunamadı,
+  `409` çakışma (ör. e-posta ya da dilim dolu, durum uygun değil), `429` çok fazla hatalı giriş.
+  `401` gelirse frontend token'ı silip giriş ekranına dönmelidir.
+- `DELETE` istekleri başarıda `204` döner (gövde yok).
 - **Gün değerleri:** `"Pazartesi" | "Salı" | "Çarşamba" | "Perşembe" | "Cuma"`.
 - **Saat:** `"HH:MM"` (24 saat). **Tarih:** `"YYYY-MM-DD"`. Saat dilimi: Europe/Istanbul.
 - **Randevu durumları** (`status`): `"Beklemede" | "Onaylandı" | "Reddedildi" | "İptal edildi"`.
   Veritabanında kod olarak (`pending`, `approved`, `rejected`, `cancelled`) saklanır, API Türkçe etiketi döner.
 - **Dilim kimliği** (`slotId`): `"<teacherId>_<YYYY-MM-DD>_<HH:MM>"`, ör. `"1_2026-12-01_10:15"`.
   Sunucu bu değeri ayrıştırır ve öğretim üyesinin ofis saatine, ileri tarihe ve boşluğa göre **yeniden doğrular**.
+
+## Tüm endpoint'ler (özet)
+
+Hepsi `main`'de çalışıyor ve testli. Ayrıntılar aşağıdaki bölümlerde.
+
+| Yöntem | Yol | Kim | Ne için | Hikâye |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | herkes | Öğrenci kaydı | H1 |
+| `POST` | `/api/auth/login` | herkes | Giriş (10 hatalı denemede `429`) | H1, H9 |
+| `GET` | `/api/auth/me` | giriş | Sayfa yenilenince oturumu geri yükleme | H1 |
+| `GET` | `/api/office-hours` | teacher | Kendi ofis saati aralıkları | H2 |
+| `POST` | `/api/office-hours` | teacher | Aralık ekleme | H2 |
+| `DELETE` | `/api/office-hours/:id` | teacher | Aralık silme (yaklaşan randevu varsa `409`) | H9 |
+| `GET` | `/api/teachers` | giriş | Öğretim üyesi listesi | H3 |
+| `GET` | `/api/teachers/:id/slots` | student | Boş dilimler (14 gün, kapalı günler hariç) | H2, H3, H7 |
+| `GET` | `/api/appointments` | giriş | Randevular (öğrenci: kendi; öğretim üyesi: kendi dilimleri) | H3, H6 |
+| `POST` | `/api/appointments` | student | Randevu alma | H3 |
+| `PATCH` | `/api/appointments/:id/approve` | teacher | Onaylama | H4 |
+| `PATCH` | `/api/appointments/:id/reject` | teacher | Gerekçeyle reddetme | H4 |
+| `PATCH` | `/api/appointments/:id/cancel` | student / teacher | İptal (öğrenci: 30 dk kuralı; öğretim üyesi: onaylı + gerekçe) | H5, H9 |
+| `PUT` | `/api/appointments/:id/note` | teacher | Görüşme notu | H8 |
+| `GET` | `/api/closed-days` | teacher | Kapalı günler | H7 |
+| `POST` | `/api/closed-days` | teacher | Gün kapatma (randevular iptal olur) | H7 |
+| `DELETE` | `/api/closed-days/:id` | teacher | Günü yeniden açma | H9 |
+| `GET` | `/api/health` | herkes | Sağlık kontrolü | — |
 
 ## Sprint 1 (H1–H3) — kesinleşti
 
@@ -43,7 +71,7 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
 { "id": 3, "teacherId": 1, "day": "Pazartesi", "startTime": "10:00", "endTime": "11:00",
   "slots": [{ "start": "10:00", "end": "10:15" }, { "start": "10:15", "end": "10:30" }] }
 
-// Appointment
+// Appointment (Sprint 1 alanları; Sprint 2'de isPast, can* ve note eklendi → aşağıda)
 { "id": 7, "teacherId": 1, "teacherName": "Dr. Öğr. Üyesi Örnek", "studentId": 12, "studentName": "Örnek Öğrenci",
   "slotId": "1_2026-12-01_10:15", "date": "2026-12-01", "startTime": "10:15", "endTime": "10:30",
   "slotLabel": "1 Aralık Salı • 10:15 - 10:30", "topic": "Ödev 2 hakkında", "status": "Beklemede",
@@ -93,7 +121,7 @@ Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği 
 | --- | --- | --- | --- | --- |
 | H4 | `PATCH /api/appointments/:id/approve` | teacher (kendi dilimi) | — | `200` `Appointment` (`status: "Onaylandı"`) |
 | H4 | `PATCH /api/appointments/:id/reject` | teacher (kendi dilimi) | `{ reason }` | `200` `Appointment` (`status: "Reddedildi"`, `rejectReason`) |
-| H5 | `PATCH /api/appointments/:id/cancel` | student (kendi randevusu) | — | `200` `Appointment` (`status: "İptal edildi"`) |
+| H5 | `PATCH /api/appointments/:id/cancel` | student (kendi randevusu); H9'dan beri teacher da | — (teacher: `{ reason }`) | `200` `Appointment` (`status: "İptal edildi"`) |
 | H6 | `GET /api/appointments` | giriş | — | `200` `[Appointment]` — tarih/saat **artan** sırada; frontend `isPast` ile "Yaklaşan" ve "Geçmiş" diye ayırır (geçmişi en yeniden eskiye göstermek için o listeyi ters çevirir) |
 | H7 | `GET /api/closed-days` | teacher | — | `200` `[ClosedDay]` — bugünden itibaren, tarih sırasıyla |
 | H7 | `POST /api/closed-days` | teacher | `{ date, reason }` | `201` `{ closedDay: ClosedDay, cancelledCount }` |

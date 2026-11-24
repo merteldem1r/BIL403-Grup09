@@ -24,7 +24,7 @@
 | [docs/sprints/](docs/sprints/) | Sprint planlama ve toplantı notları |
 | [AGENTS.md](AGENTS.md) | Yapay zekâ ajanları için proje yönergesi (Claude Code `CLAUDE.md` üzerinden okur) |
 
-Gereksinimler GitHub Issues'ta (H1–H8), sprintler Milestones'ta, ilerleme "OfisSaati Sprint Panosu"ndadır.
+Gereksinimler GitHub Issues'ta (H1–H9), sprintler Milestones'ta, ilerleme "OfisSaati Sprint Panosu"ndadır.
 
 ## Teknolojiler
 
@@ -96,10 +96,15 @@ npm start       # http://localhost:4000 — arayüz + API
 │   │   ├── app.js              # Express uygulaması (route'lar)
 │   │   ├── index.js            # Sunucuyu başlatır
 │   │   ├── db.js               # SQLite bağlantısı
-│   │   └── schema.sql          # Tablo tanımları
+│   │   ├── schema.sql          # Tablo tanımları
+│   │   ├── seed.js             # Örnek öğretim üyesi hesapları
+│   │   ├── routes/             # /api endpoint'leri
+│   │   ├── middleware/auth.js  # Giriş ve rol kontrolü
+│   │   ├── services/           # Dilim hesabı (availability)
+│   │   └── lib/                # Saat, dilim, durum yardımcıları
 │   ├── test/                   # node:test testleri
 │   └── data/                   # Yerel veritabanı dosyası (git'e eklenmez)
-├── docs/                       # API sözleşmesi, mimari, sprint notları
+├── docs/                       # API sözleşmesi, mimari, arayüz rehberi, kalite raporu, sprint notları
 ├── .github/                    # CI, PR/issue şablonları, CODEOWNERS
 ├── .claude/skills/             # Claude Code proje becerileri
 ├── AGENTS.md / CLAUDE.md       # Yapay zekâ ajanları için yönerge

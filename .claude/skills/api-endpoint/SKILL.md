@@ -1,6 +1,6 @@
 ---
 name: api-endpoint
-description: Add or change an Express backend endpoint in server/ end-to-end - contract in docs/API.md, route, auth/role checks, server-side validation from the issue's acceptance criteria, SQLite queries and node:test tests. Use when implementing a backend part of a user story (H1-H8) or any /api route.
+description: Add or change an Express backend endpoint in server/ end-to-end - contract in docs/API.md, route, auth/role checks, server-side validation from the issue's acceptance criteria, SQLite queries and node:test tests. Use when implementing a backend part of a user story (H1-H9) or any /api route.
 ---
 
 # Backend endpoint ekleme

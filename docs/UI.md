@@ -135,3 +135,27 @@ seçilebilir düğmeler `.day-pill`, `.slot`, `.teacher-option` (`aria-pressed` 
 3. Önce `common.jsx`'teki parçaları kullan; yalnız gerçekten yeni bir görünüm gerekiyorsa `app.css`'te ilgili bölüme sınıf ekle.
 4. Açık ve koyu temada, mobil (≈390px) ve masaüstü genişlikte kontrol et.
 5. `npm run lint && npm run build`.
+
+## Yapılacak ekranlar (Sprint 2 + H9)
+
+Backend'in tamamı hazır (`docs/API.md` → "Tüm endpoint'ler"). Bugün arayüzde yalnız Sprint 1 var:
+öğretim üyesi ofis saati ekleyip haftalık görünümü görüyor; öğrenci randevu alıp taleplerini görüyor.
+Aşağıdakiler sırayla eklenecek. Her biri için önce `services/api.js`'e mock + gerçek fonksiyon yazılır.
+
+| # | Ekran / değişiklik | Panel | API | Hangi alan neyi belirler | Hikâye |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Sayfa yenilenince oturumu koru; `401` gelirse çıkış yap | `App.jsx` | `GET /auth/me` | token `localStorage`'da (`ofissaati_token`) | H1 |
+| 2 | **Gelen Randevular** kartı: öğrenci adı, konu, durum; Onayla / Reddet (gerekçe alanı) | Öğretim üyesi | `GET /appointments`, `PATCH .../approve`, `PATCH .../reject` | `canDecide` | H4 |
+| 3 | Randevu kartına **İptal et** düğmesi | Öğrenci | `PATCH .../cancel` | `canCancel` (30 dk kuralını sunucu hesaplar) | H5 |
+| 4 | **Yaklaşan / Geçmiş** ayrımı (iki liste ya da sekme); ret/iptal gerekçesini göster | İkisi de | `GET /appointments` | `isPast`, `rejectReason`, `cancelReason` | H6 |
+| 5 | **Gün Kapat** kartı: tarih + gerekçe; kapalı günler listesi ve **Yeniden aç** | Öğretim üyesi | `POST/GET /closed-days`, `DELETE /closed-days/:id` | yanıttaki `cancelledCount` → bilgi mesajı | H7, H9 |
+| 6 | Geçmiş onaylı randevuda **Not** alanı (ekle/güncelle) | Öğretim üyesi | `PUT .../note` | `canAddNote`, `note` | H8 |
+| 7 | Ofis saati aralığında **Sil** düğmesi | Öğretim üyesi | `DELETE /office-hours/:id` | `409` mesajını `Alert` ile göster | H9 |
+| 8 | Onaylı randevuda öğretim üyesi için **İptal et** + gerekçe | Öğretim üyesi | `PATCH .../cancel` `{ reason }` | `canCancel` | H9 |
+
+İpuçları:
+- Bir işlemden sonra listeyi yeniden çekmek yerine yanıttaki `Appointment` nesnesiyle o kartı güncellemek yeterli.
+- Düğmeyi `can*` alanı `false` ise gösterme ya da `disabled` yap; kuralı tarayıcıda yeniden yazma.
+- Mevcut parçalar: kart için `.appt` + `StatusBadge`, gerekçe/not için `.input` (textarea), sonuç için `Alert`, boş liste için `EmptyState`.
+  Gerekirse yeni düğme türü (ör. tehlikeli işlem için kırmızı) `app.css`'e `--danger` değişkenleriyle eklenir ve bu belgeye yazılır.
+- Her ekranı `npm run dev` + `VITE_USE_MOCK=false` ile gerçek API'de, sonra `npm run build && npm start` ile demo modunda dene.
