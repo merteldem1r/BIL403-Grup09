@@ -1,0 +1,34 @@
+# Sprint 1
+
+- **Hedef:** Öğrenci, öğretim üyesinin tanımladığı bir dilimden randevu alabilir.
+- **Bitiş:** 29.11.2026
+- **Katılımcılar:** Tuba (ürün sahibi), Mert (Scrum Master, backend), Yusuf (frontend)
+
+## Planlama
+
+| Issue | Hikâye | Frontend | Backend | Test/Kabul |
+| --- | --- | --- | --- | --- |
+| #1 | H1 – Kayıt ve giriş | Yusuf | Mert | Tuba |
+| #2 | H2 – Ofis saati tanımlama | Yusuf | Mert | Tuba |
+| #3 | H3 – Randevu alma | Yusuf | Mert | Tuba |
+
+Kararlar:
+- API sözleşmesi `docs/API.md` dosyasında tutulur; frontend PR #9'daki tabloya dayanır.
+- Kimlik doğrulama bcrypt + JWT; öğretim üyesi hesapları seed ile eklenir.
+
+## Toplantılar
+
+### 24.11.2026
+- **Bitenler:** PR #9 birleştirildi — H1, H2, H3 ekranları ve API servis katmanı (mock modda çalışıyor).
+  Depo düzeni: AGENTS.md, API/mimari belgeleri, CI, PR/issue şablonları, sunucu test altyapısı.
+- **Sıradakiler:** Backend: şema + seed + H1 auth → H2 ofis saatleri → H3 dilimler ve randevu.
+  Ardından `VITE_USE_MOCK=false` ile uçtan uca test.
+- **Engeller:** Yok. Not: frontend'de sayfa yenilenince oturum düşüyor → `GET /api/auth/me` eklenecek.
+
+## Değerlendirme
+
+_Sprint sonunda doldurulacak._
+
+## Retrospektif
+
+_Sprint sonunda doldurulacak._

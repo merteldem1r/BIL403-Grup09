@@ -4,9 +4,23 @@
 
 ## Ekip
 
-- Mert Eldemir 25120205086
-- Yusuf Alp Aydın 25120205091
-- Tuba Hatun Aydın 22120205054
+| Ad | Numara | Rol |
+| --- | --- | --- |
+| Tuba Hatun Aydın | 22120205054 | Ürün sahibi — issue'lar, belgeler, testler |
+| Mert Eldemir | 25120205086 | Scrum Master — backend (Express, SQLite), sprint toplantıları ve notları |
+| Yusuf Alp Aydın | 25120205091 | Frontend (React), ekranlar |
+
+## Belgeler
+
+| Belge | İçerik |
+| --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Sprint akışı, bitti tanımı, git ve PR kuralları |
+| [docs/API.md](docs/API.md) | Frontend–backend API sözleşmesi |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Mimari, veri modeli, önemli kararlar |
+| [docs/sprints/](docs/sprints/) | Sprint planlama ve toplantı notları |
+| [AGENTS.md](AGENTS.md) | Yapay zekâ ajanları için proje yönergesi (Claude Code `CLAUDE.md` üzerinden okur) |
+
+Gereksinimler GitHub Issues'ta (H1–H8), sprintler Milestones'ta, ilerleme "OfisSaati Sprint Panosu"ndadır.
 
 ## Teknolojiler
 
@@ -55,18 +69,26 @@ npm run dev -w client
 
 ```
 .
-├── client/                 # React frontend
+├── client/                     # React frontend
 │   ├── src/
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   └── vite.config.js      # /api proxy ayarı
-├── server/                 # Express backend
+│   │   ├── App.jsx             # Role göre ekran seçimi
+│   │   ├── components/         # AuthScreen, TeacherDashboard, StudentDashboard
+│   │   ├── services/api.js     # Backend'e tek erişim noktası (mock / gerçek API)
+│   │   └── styles/ui.js
+│   └── vite.config.js          # /api proxy ayarı
+├── server/                     # Express backend
 │   ├── src/
-│   │   ├── index.js        # Express uygulaması
-│   │   ├── db.js           # SQLite bağlantısı
-│   │   └── schema.sql      # Tablo tanımları
-│   └── data/               # Yerel veritabanı dosyası (git'e eklenmez)
-└── package.json            # Workspace ve ortak script'ler
+│   │   ├── app.js              # Express uygulaması (route'lar)
+│   │   ├── index.js            # Sunucuyu başlatır
+│   │   ├── db.js               # SQLite bağlantısı
+│   │   └── schema.sql          # Tablo tanımları
+│   ├── test/                   # node:test testleri
+│   └── data/                   # Yerel veritabanı dosyası (git'e eklenmez)
+├── docs/                       # API sözleşmesi, mimari, sprint notları
+├── .github/                    # CI, PR/issue şablonları, CODEOWNERS
+├── .claude/skills/             # Claude Code proje becerileri
+├── AGENTS.md / CLAUDE.md       # Yapay zekâ ajanları için yönerge
+└── package.json                # Workspace ve ortak script'ler
 ```
 
 ## Veritabanı
@@ -91,3 +113,15 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 | --------------- | ----------------------------------------- |
 | `npm run dev`   | Server ve client'ı birlikte başlatır      |
 | `npm run build` | Client'ın production build'ini alır       |
+| `npm run lint`  | Client kodunu oxlint ile denetler         |
+| `npm test`      | Server testlerini çalıştırır (node:test)  |
+
+Her PR'da GitHub Actions (`.github/workflows/ci.yml`) lint, build ve testleri çalıştırır.
+
+### Gerçek backend ile çalıştırma
+
+Client varsayılan olarak sahte (mock) veriyle çalışır. Backend'e bağlamak için `client/.env` dosyası oluşturun:
+
+```env
+VITE_USE_MOCK=false
+```
