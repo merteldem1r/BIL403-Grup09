@@ -66,8 +66,8 @@ Durum: Sprint 1 backend'i tamam — H1 (`/auth/*`), H2 (`/office-hours`, `/teach
 
 ## Sprint 2 (H4–H8) — kesinleşti
 
-Durum: sözleşme hazır, backend sırayla ekleniyor — **H4 hazır** (`approve`, `reject`, `isPast`, `canDecide`), **H5 hazır** (`cancel`, `canCancel`), **H6 hazır** (liste sırası ve `isPast`), **H7 hazır** (`/closed-days`); sırada H8.
-Frontend bu sözleşmeyle mock modda paralel geliştirilebilir.
+Durum: **backend tamamlandı** — H4 (`approve`, `reject`, `isPast`, `canDecide`), H5 (`cancel`, `canCancel`), H6 (liste), H7 (`/closed-days`), H8 (`note`, `canAddNote`).
+Frontend ekranları gerçek API'ye `VITE_USE_MOCK=false` ile bağlanabilir.
 
 ### Appointment nesnesine eklenen alanlar
 
@@ -121,5 +121,5 @@ Sunucu aynı kuralları istekte de uygular (ör. süresi geçmiş iptal isteği 
   O günün **henüz başlamamış** `Beklemede`/`Onaylandı` randevuları `İptal edildi` olur, `cancelReason` = verilen gerekçe
   (bugün kapatılırsa saati geçmiş randevulara dokunulmaz). Gün kaydı ve iptaller tek işlemde (transaction) yapılır.
   Kapalı günün dilimleri `/teachers/:id/slots`'ta görünmez ve o güne randevu alınamaz (`400`).
-- **H8 – Not:** yalnız `Onaylandı` ve geçmiş randevuya → aksi `409`; `note` 1–1000 karakter → aksi `400`.
+- **H8 – Not:** yalnız `Onaylandı` ve geçmiş randevuya → aksi `409`; `note` boşluklar atıldıktan sonra 1–1000 karakter → aksi `400`.
   Aynı endpoint notu günceller. Not yalnız öğretim üyesinin yanıtında döner.
