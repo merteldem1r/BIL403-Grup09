@@ -38,9 +38,13 @@ const decide = db.prepare(`
   WHERE id = @id AND teacher_id = @teacherId AND status = 'pending'
 `)
 
-const cancel = db.prepare(`
+const cancelAsStudent = db.prepare(`
   UPDATE appointments SET status = 'cancelled', cancel_reason = @reason
-  WHERE id = @id AND student_id = @studentId AND status IN ('pending', 'approved')
+  WHERE id = @id AND student_id = @userId AND status IN ('pending', 'approved')
+`)
+const cancelAsTeacher = db.prepare(`
+  UPDATE appointments SET status = 'cancelled', cancel_reason = @reason
+  WHERE id = @id AND teacher_id = @userId AND status = 'approved'
 `)
 
 const saveNote = db.prepare(`
@@ -54,11 +58,17 @@ const NOT_DECIDABLE = 'Yalnız beklemedeki ve henüz başlamamış randevular on
 const NOT_CANCELLABLE = 'Yalnız beklemedeki ya da onaylanmış randevular iptal edilebilir.'
 const TOO_LATE_TO_CANCEL = `Görüşmeye ${CANCEL_MIN_MINUTES} dakikadan az kaldığı için randevu iptal edilemez.`
 const NOT_NOTABLE = 'Not yalnız gerçekleşmiş (geçmiş ve onaylanmış) randevulara eklenebilir.'
+const TEACHER_NOT_CANCELLABLE =
+  'Yalnız onaylanmış ve henüz başlamamış randevular iptal edilebilir. Beklemedeki randevular için "Reddet" kullanın.'
 const STUDENT_CANCEL_REASON = 'Öğrenci tarafından iptal edildi.'
 
 /** H5 kuralı — hem canCancel alanı hem iptal isteği bunu kullanır, ikisi hiçbir zaman ayrışmaz. */
 const isCancellable = (row, now) =>
   ACTIVE_STATUSES.includes(row.status) && minutesUntil(row.date, row.start_time, now) > CANCEL_MIN_MINUTES
+
+/** H9: öğretim üyesi onaylanmış ve henüz başlamamış randevuyu gerekçeyle iptal eder (beklemedeki için "reddet" var). */
+const isCancellableByTeacher = (row, now) =>
+  row.status === 'approved' && !hasStarted(row.date, row.start_time, now)
 
 const baseDto = (row) => ({
   id: row.id,
@@ -88,7 +98,7 @@ const toDto = (row, viewer, now = nowInIstanbul()) => {
     ...baseDto(row),
     isPast,
     canDecide: isTeacher && row.status === 'pending' && !isPast,
-    canCancel: !isTeacher && isCancellable(row, now),
+    canCancel: isTeacher ? isCancellableByTeacher(row, now) : isCancellable(row, now),
     canAddNote: isTeacher && row.status === 'approved' && isPast,
     // H8: not yalnız öğretim üyesine döner; öğrenci yanıtında alan hiç yer almaz.
     ...(isTeacher && { note: row.note }),
@@ -182,17 +192,32 @@ router.patch('/:id/reject', requireRole('teacher'), (req, res) => {
 
 export default router
 
-// H5: Öğrenci kendi randevusunu, görüşmeye 30 dakikadan fazla varsa iptal eder; dilim yeniden boşalır.
-router.patch('/:id/cancel', requireRole('student'), (req, res) => {
+// H5: Öğrenci kendi randevusunu, görüşmeye 30 dakikadan fazla varsa iptal eder.
+// H9: Öğretim üyesi kendi dilimindeki onaylanmış randevuyu, başlamadan önce gerekçeyle iptal eder.
+// Her iki durumda da dilim yeniden boşalır.
+router.patch('/:id/cancel', (req, res) => {
+  const isTeacher = req.user.role === 'teacher'
   const id = Number(req.params.id)
   const row = Number.isInteger(id) ? findById.get(id) : undefined
-  if (!row || row.student_id !== req.user.id) throw new HttpError(404, NOT_FOUND)
+  const ownerId = row && (isTeacher ? row.teacher_id : row.student_id)
+  if (!row || ownerId !== req.user.id) throw new HttpError(404, NOT_FOUND)
 
-  if (!ACTIVE_STATUSES.includes(row.status)) throw new HttpError(409, NOT_CANCELLABLE)
-  if (!isCancellable(row, nowInIstanbul())) throw new HttpError(409, TOO_LATE_TO_CANCEL)
+  let reason = STUDENT_CANCEL_REASON
+  if (isTeacher) {
+    reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : ''
+    if (!reason) throw new HttpError(400, 'İptal gerekçesi zorunludur.')
+    if (reason.length > MAX_REASON) {
+      throw new HttpError(400, `İptal gerekçesi en fazla ${MAX_REASON} karakter olabilir.`)
+    }
+    if (!isCancellableByTeacher(row, nowInIstanbul())) throw new HttpError(409, TEACHER_NOT_CANCELLABLE)
+  } else {
+    if (!ACTIVE_STATUSES.includes(row.status)) throw new HttpError(409, NOT_CANCELLABLE)
+    if (!isCancellable(row, nowInIstanbul())) throw new HttpError(409, TOO_LATE_TO_CANCEL)
+  }
 
-  const { changes } = cancel.run({ id: row.id, studentId: req.user.id, reason: STUDENT_CANCEL_REASON })
-  if (changes !== 1) throw new HttpError(409, NOT_CANCELLABLE)
+  const statement = isTeacher ? cancelAsTeacher : cancelAsStudent
+  const { changes } = statement.run({ id: row.id, userId: req.user.id, reason })
+  if (changes !== 1) throw new HttpError(409, isTeacher ? TEACHER_NOT_CANCELLABLE : NOT_CANCELLABLE)
 
   res.json(toDto(findById.get(row.id), req.user))
 })
