@@ -1,6 +1,6 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { startTestServer, tokenFor, db, SEED_TEACHER } from './helpers.js'
+import { startTestServer, tokenFor, db, SEED_TEACHER, slotStartingAfter } from './helpers.js'
 import { DAY_NAMES, addDays, nowInIstanbul } from '../src/lib/time.js'
 
 const AYSE = { email: 'ayse@medeniyet.edu.tr', password: 'password123' }
@@ -16,7 +16,7 @@ const reject = (id, reason, token = teacher) =>
 
 /** Boş bir dilime öğrenci adına randevu alır ve randevuyu döner. */
 async function bookNext(token = student) {
-  const [slot] = await slots()
+  const slot = slotStartingAfter(await slots())
   const res = await api.request('POST', '/appointments', {
     token,
     body: { teacherId, slotId: slot.id, topic: 'Proje hakkında' },
