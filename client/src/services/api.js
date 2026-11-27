@@ -1,11 +1,14 @@
-
 export const USE_MOCK = import.meta.env?.VITE_USE_MOCK !== 'false';
 
 const API_BASE = '/api';
+const TOKEN_KEY = 'ofissaati_token';
+const MOCK_USER_KEY = 'ofissaati_mock_user';
+
+let unauthorizedHandler = null;
 
 // --- Gerçek Backend İstek Yardımcısı (Vite proxy -> http://localhost:4000/api) ---
 async function request(path, options = {}) {
-  const token = localStorage.getItem('ofissaati_token');
+  const token = localStorage.getItem(TOKEN_KEY);
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -20,6 +23,11 @@ async function request(path, options = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(MOCK_USER_KEY);
+      unauthorizedHandler?.();
+    }
     throw new Error(data.error || data.message || 'Sunucu isteği başarısız oldu.');
   }
   return data;
@@ -116,13 +124,49 @@ const generateTwoWeekSlots = (teacherId) => {
 // DIŞA AKTARILAN SERVİSLER (Bileşenler yalnızca bu fonksiyonları çağırır)
 // ============================================================================
 export const authService = {
+  hasSession() {
+    return Boolean(localStorage.getItem(TOKEN_KEY));
+  },
+
+  onUnauthorized(handler) {
+    unauthorizedHandler = handler;
+    return () => {
+      if (unauthorizedHandler === handler) {
+        unauthorizedHandler = null;
+      }
+    };
+  },
+
+  async me() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+
+    if (!USE_MOCK) {
+      const data = await request('/auth/me');
+      return data.user || null;
+    }
+
+    const raw = localStorage.getItem(MOCK_USER_KEY);
+    if (!raw) {
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(MOCK_USER_KEY);
+      return null;
+    }
+  },
+
   async login(email, password) {
     if (!USE_MOCK) {
       const data = await request('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      if (data.token) localStorage.setItem('ofissaati_token', data.token);
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
       return data.user;
     }
 
@@ -130,7 +174,10 @@ export const authService = {
       (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
     );
     if (!user) throw new Error('E-posta veya parola hatalı.');
-    return { id: user.id, name: user.name, email: user.email, role: user.role };
+    const publicUser = { id: user.id, name: user.name, email: user.email, role: user.role };
+    localStorage.setItem(TOKEN_KEY, 'mock-token');
+    localStorage.setItem(MOCK_USER_KEY, JSON.stringify(publicUser));
+    return publicUser;
   },
 
   async register(name, email, password) {
@@ -139,7 +186,7 @@ export const authService = {
         method: 'POST',
         body: JSON.stringify({ name, email, password }),
       });
-      if (data.token) localStorage.setItem('ofissaati_token', data.token);
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
       return data.user;
     }
 
@@ -158,11 +205,15 @@ export const authService = {
       role: 'student', // Kayıt formundan yalnızca öğrenci hesabı açılır
     };
     mockUsers.push(newStudent);
-    return { id: newStudent.id, name: newStudent.name, email: newStudent.email, role: 'student' };
+    const publicUser = { id: newStudent.id, name: newStudent.name, email: newStudent.email, role: 'student' };
+    localStorage.setItem(TOKEN_KEY, 'mock-token');
+    localStorage.setItem(MOCK_USER_KEY, JSON.stringify(publicUser));
+    return publicUser;
   },
 
   logout() {
-    localStorage.removeItem('ofissaati_token');
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(MOCK_USER_KEY);
   },
 };
 
