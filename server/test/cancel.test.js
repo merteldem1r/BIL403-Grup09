@@ -1,6 +1,6 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { startTestServer, tokenFor, db, SEED_TEACHER } from './helpers.js'
+import { startTestServer, tokenFor, db, SEED_TEACHER, slotStartingAfter } from './helpers.js'
 import { DAY_NAMES, minutesUntil, nowInIstanbul } from '../src/lib/time.js'
 
 let api, teacher, student, otherStudent, teacherId, studentId
@@ -11,7 +11,7 @@ const list = async (token) => (await api.request('GET', '/appointments', { token
 const cancel = (id, token = student) => api.request('PATCH', `/appointments/${id}/cancel`, { token })
 
 async function bookNext(token = student) {
-  const [slot] = await slots()
+  const slot = slotStartingAfter(await slots())
   const res = await api.request('POST', '/appointments', {
     token,
     body: { teacherId, slotId: slot.id, topic: 'Ödev hakkında' },

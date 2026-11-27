@@ -8,6 +8,20 @@ const { default: app } = await import('../src/app.js')
 /** Doğrudan veri hazırlamak için (ör. dolu dilim). Yalnız testlerde. */
 export const { default: db } = await import('../src/db.js')
 
+const { minutesUntil, nowInIstanbul } = await import('../src/lib/time.js')
+
+/**
+ * Şu andan en az `minMinutes` dakika sonra başlayan ilk dilim.
+ * Listenin ilk dilimi birkaç dakika sonra olabilir (ör. CI gündüz 16:13'te çalışırsa 16:15);
+ * 30 dakika kuralı ya da dakika dönümünde isPast'e geçiş testi saate bağımlı yapmasın diye kullanılır.
+ */
+export function slotStartingAfter(slots, minMinutes = 60) {
+  const now = nowInIstanbul()
+  const slot = slots.find((s) => minutesUntil(s.date, s.startTime, now) >= minMinutes)
+  if (!slot) throw new Error(`${minMinutes} dakikadan sonra başlayan boş dilim yok`)
+  return slot
+}
+
 /**
  * Uygulamayı rastgele boş bir portta başlatır.
  * Dönen `request(method, path, { body, token })` → `{ status, body }`.
