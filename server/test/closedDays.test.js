@@ -14,10 +14,17 @@ const list = async (token) => (await api.request('GET', '/appointments', { token
 const closeDay = (body, token = teacher) => api.request('POST', '/closed-days', { token, body })
 const closedDays = async (token = teacher) => (await api.request('GET', '/closed-days', { token })).body
 
-/** Bugünden `from` gün sonrasından başlayarak ilk hafta içi günü */
-function weekdayFrom(from) {
-  let date = addDays(nowInIstanbul().date, from)
+/**
+ * Her çağrıda henüz kullanılmamış bir sonraki hafta içi günü (bugün+2'den başlar).
+ * Testler aynı günü paylaşmasın diye sabit ofset (`bugün + n`) kullanılmaz: hafta sonu
+ * atlanınca farklı ofsetler aynı Pazartesi'ye düşüyordu (Perşembe ve Pazar günleri test kırılıyordu).
+ * İlk günler randevu aldığı için 2 haftalık dilim penceresi içinde kalır.
+ */
+let lastWeekday = addDays(nowInIstanbul().date, 1)
+function nextWeekday() {
+  let date = addDays(lastWeekday, 1)
   while (isoWeekday(date) > 5) date = addDays(date, 1)
+  lastWeekday = date
   return date
 }
 function weekendFrom(from) {
@@ -64,13 +71,13 @@ describe('isValidDate', () => {
 
 describe('POST /api/closed-days (H7)', () => {
   test('günü kapatır; o günün aktif randevuları gerekçesiyle iptal olur', async () => {
-    const date = weekdayFrom(2)
+    const date = nextWeekday()
     const pending = await bookOn(date)
     const approved = await bookOn(date)
     await api.request('PATCH', `/appointments/${approved.id}/approve`, { token: teacher })
     const rejected = await bookOn(date)
     await api.request('PATCH', `/appointments/${rejected.id}/reject`, { token: teacher, body: { reason: 'Dolu' } })
-    const otherDay = await bookOn(weekdayFrom(3) === date ? weekdayFrom(4) : weekdayFrom(3))
+    const otherDay = await bookOn(nextWeekday())
 
     const res = await closeDay({ date, reason: '  Konferans  ' })
     assert.equal(res.status, 201)
@@ -90,7 +97,7 @@ describe('POST /api/closed-days (H7)', () => {
   })
 
   test('kapatılan günün dilimleri listelenmez ve o güne randevu alınamaz', async () => {
-    const date = weekdayFrom(5)
+    const date = nextWeekday()
     const slot = (await slots()).find((s) => s.date === date)
     assert.ok(slot)
 
@@ -106,7 +113,7 @@ describe('POST /api/closed-days (H7)', () => {
   })
 
   test('kapatma yalnız o öğretim üyesini etkiler', async () => {
-    const date = weekdayFrom(6)
+    const date = nextWeekday()
     const otherApt = await bookOn(date, otherTeacherId)
     await closeDay({ date, reason: 'Toplantı' })
 
@@ -138,25 +145,26 @@ describe('POST /api/closed-days (H7)', () => {
   })
 
   test('geçersiz istekler 400', async () => {
+    const open = nextWeekday()
     const cases = [
       [{ date: '2026-02-30', reason: 'x' }, /geçerli bir tarih/],
       [{ reason: 'x' }, /geçerli bir tarih/],
       [{ date: addDays(nowInIstanbul().date, -1), reason: 'x' }, /Geçmiş/],
       [{ date: weekendFrom(1), reason: 'x' }, /hafta içi/],
-      [{ date: weekdayFrom(8) }, /gerekçesi zorunludur/],
-      [{ date: weekdayFrom(8), reason: '   ' }, /gerekçesi zorunludur/],
-      [{ date: weekdayFrom(8), reason: 'x'.repeat(201) }, /200 karakter/],
+      [{ date: open }, /gerekçesi zorunludur/],
+      [{ date: open, reason: '   ' }, /gerekçesi zorunludur/],
+      [{ date: open, reason: 'x'.repeat(201) }, /200 karakter/],
     ]
     for (const [body, message] of cases) {
       const res = await closeDay(body)
       assert.equal(res.status, 400, JSON.stringify(body))
       assert.match(res.body.error, message)
     }
-    assert.ok(!(await closedDays()).some((d) => d.date === weekdayFrom(8)))
+    assert.ok(!(await closedDays()).some((d) => d.date === open))
   })
 
   test('aynı gün ikinci kez kapatılamaz (409)', async () => {
-    const date = weekdayFrom(9)
+    const date = nextWeekday()
     assert.equal((await closeDay({ date, reason: 'İzin' })).status, 201)
     const res = await closeDay({ date, reason: 'Yine izin' })
     assert.equal(res.status, 409)
@@ -164,7 +172,7 @@ describe('POST /api/closed-days (H7)', () => {
   })
 
   test('yalnız öğretim üyesi; girişsiz 401', async () => {
-    assert.equal((await closeDay({ date: weekdayFrom(10), reason: 'x' }, student)).status, 403)
+    assert.equal((await closeDay({ date: nextWeekday(), reason: 'x' }, student)).status, 403)
     assert.equal((await api.request('GET', '/closed-days', { token: student })).status, 403)
     assert.equal((await api.request('POST', '/closed-days', { body: {} })).status, 401)
   })
