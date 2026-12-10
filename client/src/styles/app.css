@@ -1412,3 +1412,80 @@ textarea.input--sm {
   font-size: 12.5px;
   color: var(--text-2);
 }
+
+/* --- H6: Yaklaşan / Geçmiş sekmeleri ve iptal gerekçesi ---------------- */
+
+.appt-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.appt-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+.appt-tab:hover {
+  color: var(--text);
+}
+
+.appt-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.appt-tab[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.appt-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.appt-tab[aria-selected='true'] .appt-tab-count {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.appt-reason--cancelled {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+.appt-reason--cancelled strong {
+  color: var(--text);
+}

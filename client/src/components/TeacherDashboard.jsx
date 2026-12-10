@@ -16,6 +16,7 @@ export default function TeacherDashboard({ user }) {
   const [success, setSuccess] = useState('');
 
   const [appointments, setAppointments] = useState([]);
+  const [activeTab, setActiveTab] = useState('upcoming');
   const [apptError, setApptError] = useState('');
   const [apptSuccess, setApptSuccess] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -66,6 +67,12 @@ export default function TeacherDashboard({ user }) {
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setRejectingId(null);
+    setRejectReason('');
   };
 
   const handleApprove = async (appointmentId) => {
@@ -128,7 +135,10 @@ export default function TeacherDashboard({ user }) {
   const activeDays = new Set(officeHours.map((o) => o.day)).size;
   const previewCount = slotCount(startTime, endTime);
   const week = DAYS.map((d) => ({ day: d, items: officeHours.filter((o) => o.day === d) }));
-  const pendingCount = appointments.filter((a) => a.status === 'Beklemede').length;
+  const upcomingAppointments = appointments.filter((a) => !a.isPast);
+  const pastAppointments = appointments.filter((a) => a.isPast).reverse();
+  const visibleAppointments = activeTab === 'upcoming' ? upcomingAppointments : pastAppointments;
+  const pendingCount = upcomingAppointments.filter((a) => a.status === 'Beklemede').length;
 
   return (
     <>
@@ -137,8 +147,8 @@ export default function TeacherDashboard({ user }) {
           <p className="eyebrow">Öğretim Üyesi Paneli</p>
           <h1 className="dash-title">Hoş geldiniz, {user.name}</h1>
           <p className="dash-sub">
-            Haftalık ofis saatlerinizi tanımlayın; gelen randevu taleplerini onaylayın veya gerekçe
-            belirterek reddedin.
+            Haftalık ofis saatlerinizi tanımlayın; yaklaşan randevuları yönetin ve geçmiş görüşmeleri
+            inceleyin.
           </p>
         </div>
         <div className="stats">
@@ -281,7 +291,7 @@ export default function TeacherDashboard({ user }) {
             icon={IconInbox}
             accent
             title="Gelen Randevular"
-            subtitle="Öğrencilerden gelen randevu taleplerini onaylayın veya gerekçe yazarak reddedin."
+            subtitle="Yaklaşan talepleri onaylayın veya reddedin; geçmiş görüşmelerinizi inceleyin."
           >
             {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
           </CardHead>
@@ -289,117 +299,160 @@ export default function TeacherDashboard({ user }) {
           {apptError && <Alert type="error">{apptError}</Alert>}
           {apptSuccess && <Alert type="success">{apptSuccess}</Alert>}
 
-          {appointments.length === 0 ? (
-            <EmptyState icon={IconInbox}>Henüz gelen bir randevu talebi yok.</EmptyState>
-          ) : (
-            <div className="appt-list">
-              {appointments.map((apt, i) => {
-                const label = splitSlotLabel(apt.slotLabel);
-                const isBusy = busyId === apt.id;
-                const isRejecting = rejectingId === apt.id;
+          <div className="appt-tabs" role="tablist" aria-label="Gelen randevu filtresi">
+            <button
+              id="teacher-tab-upcoming"
+              type="button"
+              role="tab"
+              className="appt-tab"
+              aria-selected={activeTab === 'upcoming'}
+              aria-controls="teacher-appt-panel"
+              onClick={() => handleTabChange('upcoming')}
+            >
+              <span>Yaklaşan</span>
+              <span className="appt-tab-count">{upcomingAppointments.length}</span>
+            </button>
+            <button
+              id="teacher-tab-past"
+              type="button"
+              role="tab"
+              className="appt-tab"
+              aria-selected={activeTab === 'past'}
+              aria-controls="teacher-appt-panel"
+              onClick={() => handleTabChange('past')}
+            >
+              <span>Geçmiş</span>
+              <span className="appt-tab-count">{pastAppointments.length}</span>
+            </button>
+          </div>
 
-                return (
-                  <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
-                    <div className="date-tile" aria-hidden="true">
-                      {label.ok ? (
-                        <>
-                          <div className="date-tile-day">{label.day}</div>
-                          <div className="date-tile-month">{label.month.slice(0, 3)}</div>
-                        </>
-                      ) : (
-                        <IconCalendar size={20} />
-                      )}
-                    </div>
+          <div
+            id="teacher-appt-panel"
+            role="tabpanel"
+            aria-labelledby={activeTab === 'upcoming' ? 'teacher-tab-upcoming' : 'teacher-tab-past'}
+          >
+            {visibleAppointments.length === 0 ? (
+              <EmptyState icon={activeTab === 'upcoming' ? IconInbox : IconCalendar}>
+                {activeTab === 'upcoming'
+                  ? 'Yaklaşan bir randevu talebi yok.'
+                  : 'Henüz geçmiş bir randevu bulunmuyor.'}
+              </EmptyState>
+            ) : (
+              <div className="appt-list" key={activeTab}>
+                {visibleAppointments.map((apt, i) => {
+                  const label = splitSlotLabel(apt.slotLabel);
+                  const isBusy = busyId === apt.id;
+                  const isRejecting = rejectingId === apt.id;
 
-                    <div className="appt-body">
-                      <div className="appt-top">
-                        <div className="appt-teacher">{apt.studentName}</div>
-                        <StatusBadge status={apt.status} />
+                  return (
+                    <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
+                      <div className="date-tile" aria-hidden="true">
+                        {label.ok ? (
+                          <>
+                            <div className="date-tile-day">{label.day}</div>
+                            <div className="date-tile-month">{label.month.slice(0, 3)}</div>
+                          </>
+                        ) : (
+                          <IconCalendar size={20} />
+                        )}
                       </div>
-                      <div className="appt-time">
-                        <IconClock size={13} />
-                        {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
-                      </div>
-                      <div className="appt-topic">Konu: {apt.topic}</div>
 
-                      {apt.rejectReason && (
-                        <div className="appt-reason">
-                          <strong>Ret gerekçesi:</strong> {apt.rejectReason}
+                      <div className="appt-body">
+                        <div className="appt-top">
+                          <div className="appt-teacher">{apt.studentName}</div>
+                          <StatusBadge status={apt.status} />
                         </div>
-                      )}
-
-                      {apt.canDecide && !isRejecting && (
-                        <div className="appt-actions">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-success"
-                            disabled={isBusy}
-                            onClick={() => handleApprove(apt.id)}
-                          >
-                            <IconCheck size={15} />
-                            <span>{isBusy ? 'İşleniyor...' : 'Onayla'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger"
-                            disabled={isBusy}
-                            onClick={() => openRejectForm(apt.id)}
-                          >
-                            <IconX size={15} />
-                            <span>Reddet</span>
-                          </button>
+                        <div className="appt-time">
+                          <IconClock size={13} />
+                          {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
                         </div>
-                      )}
+                        <div className="appt-topic">Konu: {apt.topic}</div>
 
-                      {apt.canDecide && isRejecting && (
-                        <form className="appt-form" onSubmit={(e) => handleRejectSubmit(e, apt.id)}>
-                          <div className="field">
-                            <label className="field-label" htmlFor={`reject-reason-${apt.id}`}>
-                              Ret Gerekçesi <span className="field-hint">(Zorunlu, en fazla 200 karakter)</span>
-                            </label>
-                            <textarea
-                              id={`reject-reason-${apt.id}`}
-                              className="input input--sm"
-                              rows={2}
-                              maxLength={200}
-                              required
-                              value={rejectReason}
-                              onChange={(e) => setRejectReason(e.target.value)}
-                              placeholder="Randevuyu neden reddettiğinizi kısaca yazın..."
-                            />
-                            <div className={`counter${rejectReason.length === 200 ? ' counter--max' : ''}`}>
-                              <div className="counter-bar">
-                                <div className="counter-fill" style={{ width: `${rejectReason.length / 2}%` }} />
-                              </div>
-                              <span>{rejectReason.length}/200 karakter</span>
-                            </div>
+                        {apt.rejectReason && (
+                          <div className="appt-reason">
+                            <strong>Ret gerekçesi:</strong> {apt.rejectReason}
                           </div>
+                        )}
+
+                        {apt.cancelReason && (
+                          <div className="appt-reason appt-reason--cancelled">
+                            <strong>İptal gerekçesi:</strong> {apt.cancelReason}
+                          </div>
+                        )}
+
+                        {apt.canDecide && !isRejecting && (
                           <div className="appt-actions">
                             <button
-                              type="submit"
-                              className="btn btn-sm btn-danger"
-                              disabled={isBusy || !rejectReason.trim()}
+                              type="button"
+                              className="btn btn-sm btn-success"
+                              disabled={isBusy}
+                              onClick={() => handleApprove(apt.id)}
                             >
-                              <IconX size={15} />
-                              <span>{isBusy ? 'Reddediliyor...' : 'Reddi Onayla'}</span>
+                              <IconCheck size={15} />
+                              <span>{isBusy ? 'İşleniyor...' : 'Onayla'}</span>
                             </button>
                             <button
                               type="button"
-                              className="btn btn-sm btn-secondary"
+                              className="btn btn-sm btn-danger"
                               disabled={isBusy}
-                              onClick={closeRejectForm}
+                              onClick={() => openRejectForm(apt.id)}
                             >
-                              Vazgeç
+                              <IconX size={15} />
+                              <span>Reddet</span>
                             </button>
                           </div>
-                        </form>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                        )}
+
+                        {apt.canDecide && isRejecting && (
+                          <form className="appt-form" onSubmit={(e) => handleRejectSubmit(e, apt.id)}>
+                            <div className="field">
+                              <label className="field-label" htmlFor={`reject-reason-${apt.id}`}>
+                                Ret Gerekçesi <span className="field-hint">(Zorunlu, en fazla 200 karakter)</span>
+                              </label>
+                              <textarea
+                                id={`reject-reason-${apt.id}`}
+                                className="input input--sm"
+                                rows={2}
+                                maxLength={200}
+                                required
+                                value={rejectReason}
+                                onChange={(e) => setRejectReason(e.target.value)}
+                                placeholder="Randevuyu neden reddettiğinizi kısaca yazın..."
+                              />
+                              <div className={`counter${rejectReason.length === 200 ? ' counter--max' : ''}`}>
+                                <div className="counter-bar">
+                                  <div className="counter-fill" style={{ width: `${rejectReason.length / 2}%` }} />
+                                </div>
+                                <span>{rejectReason.length}/200 karakter</span>
+                              </div>
+                            </div>
+                            <div className="appt-actions">
+                              <button
+                                type="submit"
+                                className="btn btn-sm btn-danger"
+                                disabled={isBusy || !rejectReason.trim()}
+                              >
+                                <IconX size={15} />
+                                <span>{isBusy ? 'Reddediliyor...' : 'Reddi Onayla'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                disabled={isBusy}
+                                onClick={closeRejectForm}
+                              >
+                                Vazgeç
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </>
