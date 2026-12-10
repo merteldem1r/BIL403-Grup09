@@ -1307,12 +1307,29 @@ textarea.input {
   overflow-wrap: anywhere;
 }
 
-/* --- İşlem düğmeleri ve kart içi iptal onayı ---------------------------- */
+/* --- Kart genişliği, işlem düğmeleri ve kart içi formlar ---------------- */
+
+@media (min-width: 960px) {
+  .card--full {
+    grid-column: 1 / -1;
+  }
+}
 
 .btn-sm {
   padding: 7px 12px;
   font-size: 13px;
   border-radius: 9px;
+}
+
+.btn-success {
+  color: var(--success-text);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+}
+
+.btn-success:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-danger {
@@ -1337,11 +1354,50 @@ textarea.input {
   color: var(--text);
 }
 
+textarea.input--sm {
+  min-height: 70px;
+  padding: 9px 12px;
+}
+
+.appt-reason {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
 .appt-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+.appt-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  animation: slide-down 0.25s var(--ease-out) both;
+}
+
+.appt-form .field {
+  margin-bottom: 10px;
+}
+
+/* --- H5: Kart içi iptal onayı ve pasif düğme notu ----------------------- */
+
+.appt-actions {
+  align-items: center;
+}
+
+.appt-cancel-hint {
+  font-size: 12.5px;
+  color: var(--text-2);
 }
 
 .appt-confirm {

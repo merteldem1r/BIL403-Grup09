@@ -22,7 +22,11 @@ async function bookNext(token = student) {
 
 /** Şu andan `minutes` dakika sonra başlayan randevuyu doğrudan ekler (ofis saati kuralını atlar). */
 function insertStartingIn(minutes, status = 'pending') {
-  const at = nowInIstanbul(new Date(Date.now() + minutes * 60_000))
+  const startAt = (m) => nowInIstanbul(new Date(Date.now() + m * 60_000))
+  let at = startAt(minutes)
+  // Dilim sınırına (:00/:15/:30/:45) denk gelirse bookNext'in aldığı dilimle çakışır (uniq_active_slot);
+  // 1 dakika kaydırmak testin anlamını (20 < 30 < 60 dk) değiştirmez.
+  if (Number(at.time.slice(3)) % 15 === 0) at = startAt(minutes + 1)
   const { lastInsertRowid } = db
     .prepare('INSERT INTO appointments (student_id, teacher_id, date, start_time, topic, status) VALUES (?, ?, ?, ?, ?, ?)')
     .run(studentId, teacherId, at.date, at.time, 'Yakın görüşme', status)
