@@ -82,7 +82,11 @@ const splitInto15Min = (startTime, endTime) => {
 const generateTwoWeekSlots = (teacherId) => {
   const now = new Date();
   const ranges = mockOfficeHours.filter((o) => o.teacherId === Number(teacherId));
-  const bookedSlotIds = new Set(mockAppointments.map((a) => a.slotId));
+  const bookedSlotIds = new Set(
+    mockAppointments
+      .filter((a) => a.status === 'Beklemede' || a.status === 'Onaylandı')
+      .map((a) => a.slotId)
+  );
   const results = [];
 
   for (let offset = 0; offset < 14; offset++) {
@@ -285,7 +289,12 @@ export const appointmentService = {
     if (!USE_MOCK) {
       return request('/appointments');
     }
-    return mockAppointments.filter((a) => a.studentId === studentId);
+    return mockAppointments
+      .filter((a) => a.studentId === studentId)
+      .map((a) => ({
+        ...a,
+        canCancel: a.canCancel ?? (a.status === 'Beklemede' || a.status === 'Onaylandı'),
+      }));
   },
 
   async book(studentId, teacherId, slotId, slotLabel, topic) {
@@ -299,7 +308,11 @@ export const appointmentService = {
     const cleanTopic = topic.trim();
     if (!cleanTopic) throw new Error('Görüşme konusu zorunludur.');
     if (cleanTopic.length > 200) throw new Error('Konu en fazla 200 karakter olabilir.');
-    if (mockAppointments.some((a) => a.slotId === slotId)) {
+    if (
+      mockAppointments.some(
+        (a) => a.slotId === slotId && (a.status === 'Beklemede' || a.status === 'Onaylandı')
+      )
+    ) {
       throw new Error('Bu dilim az önce başka bir öğrenci tarafından alındı.');
     }
 
@@ -313,8 +326,38 @@ export const appointmentService = {
       slotLabel,
       topic: cleanTopic,
       status: 'Beklemede',
+      rejectReason: null,
+      cancelReason: null,
+      isPast: false,
+      canCancel: true,
+      canDecide: false,
+      canAddNote: false,
+      note: null,
     };
     mockAppointments.push(appointment);
     return appointment;
+  },
+
+  async cancel(appointmentId, reason) {
+    const trimmed = typeof reason === 'string' ? reason.trim() : '';
+
+    if (!USE_MOCK) {
+      return request(`/appointments/${appointmentId}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify(trimmed ? { reason: trimmed } : {}),
+      });
+    }
+
+    const target = mockAppointments.find((a) => a.id === appointmentId);
+    if (!target) throw new Error('Randevu bulunamadı.');
+    if (target.status !== 'Beklemede' && target.status !== 'Onaylandı') {
+      throw new Error('Yalnızca beklemedeki veya onaylanmış randevular iptal edilebilir.');
+    }
+
+    target.status = 'İptal edildi';
+    target.canCancel = false;
+    target.canDecide = false;
+    target.cancelReason = trimmed || null;
+    return { ...target };
   },
 };
