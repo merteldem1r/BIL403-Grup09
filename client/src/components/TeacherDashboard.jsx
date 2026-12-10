@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { appointmentService, officeHourService } from '../services/api';
+import { appointmentService, closedDayService, officeHourService } from '../services/api';
 import { slotCount, splitSlotLabel, statusTone } from '../lib/format';
 import { Alert, CardHead, EmptyState, Stat, StatusBadge } from './common';
 import { IconCalendar, IconCheck, IconClock, IconGrid, IconInbox, IconX } from './icons';
 
 const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
+const getTodayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const DAY_SHORT = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum' };
 
 export default function TeacherDashboard({ user }) {
@@ -22,6 +26,12 @@ export default function TeacherDashboard({ user }) {
   const [busyId, setBusyId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [closedDays, setClosedDays] = useState([]);
+  const [closeDate, setCloseDate] = useState(getTodayIso);
+  const [closeReason, setCloseReason] = useState('');
+  const [closeError, setCloseError] = useState('');
+  const [closeSuccess, setCloseSuccess] = useState('');
+  const [closeBusy, setCloseBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +53,15 @@ export default function TeacherDashboard({ user }) {
       .catch((err) => {
         if (!cancelled) setApptError(err.message);
       });
+      closedDayService
+        .getMine(user.id)
+        .then((data) => {
+          if (!cancelled) setClosedDays(data);
+        })
+        .catch((err) => {
+          if (!cancelled) setCloseError(err.message);
+        });
+      
 
     return () => {
       cancelled = true;
@@ -128,6 +147,46 @@ export default function TeacherDashboard({ user }) {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleCloseDay = async (e) => {
+  e.preventDefault();
+  setCloseError('');
+  setCloseSuccess('');
+
+  if (!closeDate) {
+    setCloseError('Lütfen kapatılacak bir tarih seçin.');
+    return;
+  }
+  if (!closeReason.trim()) {
+    setCloseError('Kapatma gerekçesi zorunludur.');
+    return;
+  }
+
+  setCloseBusy(true);
+  try {
+    const { closedDay, cancelledCount } = await closedDayService.create(
+      user.id,
+      closeDate,
+      closeReason
+    );
+    setClosedDays((prev) =>
+      [...prev, closedDay].sort((a, b) => a.date.localeCompare(b.date))
+    );
+    setCloseReason('');
+    setCloseSuccess(
+      cancelledCount > 0
+        ? `${closedDay.label} kapatıldı; bu güne ait ${cancelledCount} randevu iptal edildi.`
+        : `${closedDay.label} kapatıldı; bu güne ait aktif randevu bulunmuyordu.`
+    );
+
+    const updatedAppointments = await appointmentService.getIncoming(user.id);
+    setAppointments(updatedAppointments);
+  } catch (err) {
+    setCloseError(err.message);
+  } finally {
+    setCloseBusy(false);
+  }
   };
 
   // Yalnız görünüm için türetilen değerler
@@ -454,6 +513,89 @@ export default function TeacherDashboard({ user }) {
             )}
           </div>
         </section>
+
+        <section className="card card--full" style={{ '--i': 3 }}>
+       <CardHead
+         icon={IconCalendar}
+         title="İzinli Gün Kapat"
+         subtitle="Kapatılan güne yeni randevu alınamaz; o günkü aktif randevular gerekçesiyle iptal edilir."
+       >
+         {closedDays.length > 0 && <span className="count-pill">{closedDays.length}</span>}
+       </CardHead>
+
+       <div className="closed-grid">
+         <form onSubmit={handleCloseDay}>
+           <div className="field">
+             <label className="field-label" htmlFor="close-date">
+               Tarih <span className="field-hint">(Hafta içi, bugün veya ileri tarih)</span>
+             </label>
+             <div className="input-wrap">
+               <span className="input-icon"><IconCalendar size={16} /></span>
+               <input
+                 id="close-date"
+                 className="input"
+                 type="date"
+                 min={getTodayIso()}
+                 value={closeDate}
+                 onChange={(e) => setCloseDate(e.target.value)}
+                 required
+               />
+             </div>
+           </div>
+
+           <div className="field">
+             <label className="field-label" htmlFor="close-reason">
+               Gerekçe <span className="field-hint">(Zorunlu, en fazla 200 karakter)</span>
+             </label>
+             <textarea
+               id="close-reason"
+               className="input input--sm"
+               rows={2}
+               maxLength={200}
+               required
+               value={closeReason}
+               onChange={(e) => setCloseReason(e.target.value)}
+               placeholder="Örn. Konferans katılımı veya sağlık izni..."
+             />
+             <div className={`counter${closeReason.length === 200 ? ' counter--max' : ''}`}>
+               <div className="counter-bar">
+                 <div className="counter-fill" style={{ width: `${closeReason.length / 2}%` }} />
+               </div>
+               <span>{closeReason.length}/200 karakter</span>
+             </div>
+           </div>
+
+           {closeError && <Alert type="error">{closeError}</Alert>}
+           {closeSuccess && <Alert type="success">{closeSuccess}</Alert>}
+
+           <button
+             type="submit"
+             className="btn btn-primary"
+             disabled={closeBusy || !closeDate || !closeReason.trim()}
+           >
+             {closeBusy ? 'Kapatılıyor...' : 'Günü Kapat'}
+           </button>
+         </form>
+
+         <div>
+           {closedDays.length === 0 ? (
+             <EmptyState icon={IconCalendar}>Henüz kapatılmış bir gününüz yok.</EmptyState>
+           ) : (
+             <div className="closed-list">
+               {closedDays.map((item) => (
+                 <div key={item.id} className="closed-item">
+                   <div className="closed-item-date">
+                     <IconCalendar size={14} />
+                     <span>{item.label}</span>
+                   </div>
+                   <div className="closed-item-reason">{item.reason}</div>
+                 </div>
+               ))}
+             </div>
+           )}
+         </div>
+       </div>
+     </section>
       </div>
     </>
   );
