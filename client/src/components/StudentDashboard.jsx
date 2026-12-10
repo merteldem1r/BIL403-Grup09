@@ -29,6 +29,7 @@ export default function StudentDashboard({ user }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const [activeTab, setActiveTab] = useState('upcoming');
   const [apptError, setApptError] = useState('');
   const [apptSuccess, setApptSuccess] = useState('');
   const [confirmCancelId, setConfirmCancelId] = useState(null);
@@ -83,6 +84,11 @@ export default function StudentDashboard({ user }) {
     setSelectedSlotId('');
   };
 
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setConfirmCancelId(null);
+  };
+
   const handleBooking = async (e) => {
     e.preventDefault();
     setError('');
@@ -99,6 +105,7 @@ export default function StudentDashboard({ user }) {
       setSuccess('Randevu talebiniz "Beklemede" durumunda oluşturuldu.');
       setTopic('');
       setSelectedSlotId('');
+      setActiveTab('upcoming');
 
       const [updatedSlots, updatedAppointments] = await Promise.all([
         appointmentService.getAvailableSlots(selectedTeacherId),
@@ -138,7 +145,10 @@ export default function StudentDashboard({ user }) {
   const selectedTeacher = teachers.find((t) => String(t.id) === String(selectedTeacherId));
   const selectedSlot = availableSlots.find((s) => s.id === selectedSlotId);
   const slotGroups = groupSlotsByDate(availableSlots);
-  const pendingCount = appointments.filter((a) => a.status === 'Beklemede').length;
+  const upcomingAppointments = appointments.filter((a) => !a.isPast);
+  const pastAppointments = appointments.filter((a) => a.isPast).reverse();
+  const visibleAppointments = activeTab === 'upcoming' ? upcomingAppointments : pastAppointments;
+  const pendingCount = upcomingAppointments.filter((a) => a.status === 'Beklemede').length;
 
   return (
     <>
@@ -151,7 +161,7 @@ export default function StudentDashboard({ user }) {
           </p>
         </div>
         <div className="stats">
-          <Stat value={appointments.length} label="Randevu talebi" />
+          <Stat value={upcomingAppointments.length} label="Yaklaşan randevu" />
           <Stat value={pendingCount} label="Beklemede" />
           <Stat value={teachers.length} label="Öğretim üyesi" />
         </div>
@@ -264,7 +274,7 @@ export default function StudentDashboard({ user }) {
             icon={IconInbox}
             accent
             title="Randevu Taleplerim"
-            subtitle="Taleplerinizin durumunu buradan izleyin."
+            subtitle="Yaklaşan ve geçmiş randevularınızı buradan izleyin."
           >
             {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
           </CardHead>
@@ -272,96 +282,145 @@ export default function StudentDashboard({ user }) {
           {apptError && <Alert type="error">{apptError}</Alert>}
           {apptSuccess && <Alert type="success">{apptSuccess}</Alert>}
 
-          {appointments.length === 0 ? (
-            <EmptyState icon={IconInbox}>Henüz bir randevunuz bulunmuyor.</EmptyState>
-          ) : (
-            <div className="appt-list">
-              {appointments.map((apt, i) => {
-                const label = splitSlotLabel(apt.slotLabel);
-                const isBusy = busyId === apt.id;
-                const isActive = apt.status === 'Beklemede' || apt.status === 'Onaylandı';
-                const isConfirming = apt.canCancel && confirmCancelId === apt.id;
-                const cancelHintId = `cancel-hint-${apt.id}`;
+          <div className="appt-tabs" role="tablist" aria-label="Randevu listesi filtresi">
+            <button
+              id="student-tab-upcoming"
+              type="button"
+              role="tab"
+              className="appt-tab"
+              aria-selected={activeTab === 'upcoming'}
+              aria-controls="student-appt-panel"
+              onClick={() => handleTabChange('upcoming')}
+            >
+              <span>Yaklaşan</span>
+              <span className="appt-tab-count">{upcomingAppointments.length}</span>
+            </button>
+            <button
+              id="student-tab-past"
+              type="button"
+              role="tab"
+              className="appt-tab"
+              aria-selected={activeTab === 'past'}
+              aria-controls="student-appt-panel"
+              onClick={() => handleTabChange('past')}
+            >
+              <span>Geçmiş</span>
+              <span className="appt-tab-count">{pastAppointments.length}</span>
+            </button>
+          </div>
 
-                return (
-                  <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
-                    <div className="date-tile" aria-hidden="true">
-                      {label.ok ? (
-                        <>
-                          <div className="date-tile-day">{label.day}</div>
-                          <div className="date-tile-month">{label.month.slice(0, 3)}</div>
-                        </>
-                      ) : (
-                        <IconCalendar size={20} />
-                      )}
-                    </div>
-                    <div className="appt-body">
-                      <div className="appt-top">
-                        <div className="appt-teacher">{apt.teacherName}</div>
-                        <StatusBadge status={apt.status} />
-                      </div>
-                      <div className="appt-time">
-                        <IconClock size={13} />
-                        {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
-                      </div>
-                      <div className="appt-topic">Konu: {apt.topic}</div>
+          <div
+            id="student-appt-panel"
+            role="tabpanel"
+            aria-labelledby={activeTab === 'upcoming' ? 'student-tab-upcoming' : 'student-tab-past'}
+          >
+            {visibleAppointments.length === 0 ? (
+              <EmptyState icon={activeTab === 'upcoming' ? IconInbox : IconCalendar}>
+                {activeTab === 'upcoming'
+                  ? 'Yaklaşan bir randevunuz bulunmuyor.'
+                  : 'Geçmiş bir randevunuz bulunmuyor.'}
+              </EmptyState>
+            ) : (
+              <div className="appt-list" key={activeTab}>
+                {visibleAppointments.map((apt, i) => {
+                  const label = splitSlotLabel(apt.slotLabel);
+                  const isBusy = busyId === apt.id;
+                  const isActiveUpcoming = !apt.isPast && (apt.status === 'Beklemede' || apt.status === 'Onaylandı');
+                  const isConfirming = apt.canCancel && confirmCancelId === apt.id;
+                  const cancelHintId = `cancel-hint-${apt.id}`;
 
-                      {isActive && !isConfirming && (
-                        <div className="appt-actions">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger"
-                            disabled={isBusy || !apt.canCancel}
-                            aria-describedby={!apt.canCancel ? cancelHintId : undefined}
-                            onClick={() => {
-                              setApptError('');
-                              setApptSuccess('');
-                              setConfirmCancelId(apt.id);
-                            }}
-                          >
-                            <IconX size={15} />
-                            <span>İptal Et</span>
-                          </button>
-                          {!apt.canCancel && (
-                            <span id={cancelHintId} className="appt-cancel-hint">
-                              Görüşmeye 30 dakikadan az kaldı
-                            </span>
-                          )}
+                  return (
+                    <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
+                      <div className="date-tile" aria-hidden="true">
+                        {label.ok ? (
+                          <>
+                            <div className="date-tile-day">{label.day}</div>
+                            <div className="date-tile-month">{label.month.slice(0, 3)}</div>
+                          </>
+                        ) : (
+                          <IconCalendar size={20} />
+                        )}
+                      </div>
+                      <div className="appt-body">
+                        <div className="appt-top">
+                          <div className="appt-teacher">{apt.teacherName}</div>
+                          <StatusBadge status={apt.status} />
                         </div>
-                      )}
+                        <div className="appt-time">
+                          <IconClock size={13} />
+                          {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
+                        </div>
+                        <div className="appt-topic">Konu: {apt.topic}</div>
 
-                      {isActive && isConfirming && (
-                        <div className="appt-confirm" role="region" aria-label="İptal onayı">
-                          <p className="appt-confirm-text">
-                            Bu randevuyu iptal etmek istediğinize emin misiniz?
-                          </p>
+                        {apt.rejectReason && (
+                          <div className="appt-reason">
+                            <strong>Ret gerekçesi:</strong> {apt.rejectReason}
+                          </div>
+                        )}
+
+                        {apt.cancelReason && (
+                          <div className="appt-reason appt-reason--cancelled">
+                            <strong>İptal gerekçesi:</strong> {apt.cancelReason}
+                          </div>
+                        )}
+
+                        {isActiveUpcoming && !isConfirming && (
                           <div className="appt-actions">
                             <button
                               type="button"
                               className="btn btn-sm btn-danger"
-                              disabled={isBusy}
-                              onClick={() => handleCancelConfirm(apt.id)}
+                              disabled={isBusy || !apt.canCancel}
+                              aria-describedby={!apt.canCancel ? cancelHintId : undefined}
+                              onClick={() => {
+                                setApptError('');
+                                setApptSuccess('');
+                                setConfirmCancelId(apt.id);
+                              }}
                             >
                               <IconX size={15} />
-                              <span>{isBusy ? 'İptal ediliyor...' : 'İptali Onayla'}</span>
+                              <span>İptal Et</span>
                             </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-secondary"
-                              disabled={isBusy}
-                              onClick={() => setConfirmCancelId(null)}
-                            >
-                              Vazgeç
-                            </button>
+                            {!apt.canCancel && (
+                              <span id={cancelHintId} className="appt-cancel-hint">
+                                Görüşmeye 30 dakikadan az kaldı
+                              </span>
+                            )}
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                        )}
+
+                        {isActiveUpcoming && isConfirming && (
+                          <div className="appt-confirm" role="region" aria-label="İptal onayı">
+                            <p className="appt-confirm-text">
+                              Bu randevuyu iptal etmek istediğinize emin misiniz?
+                            </p>
+                            <div className="appt-actions">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                disabled={isBusy}
+                                onClick={() => handleCancelConfirm(apt.id)}
+                              >
+                                <IconX size={15} />
+                                <span>{isBusy ? 'İptal ediliyor...' : 'İptali Onayla'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                disabled={isBusy}
+                                onClick={() => setConfirmCancelId(null)}
+                              >
+                                Vazgeç
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </>

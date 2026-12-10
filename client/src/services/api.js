@@ -55,41 +55,119 @@ const mockOfficeHours = [
   { id: 2, teacherId: 2, day: 'Çarşamba', startTime: '14:00', endTime: '15:00' },
 ];
 
-const createSeedMockAppointment = () => {
-  const nextMonday = new Date();
-  const diff = (8 - nextMonday.getDay()) % 7 || 7;
-  nextMonday.setDate(nextMonday.getDate() + diff);
-  const isoDate = nextMonday.toISOString().slice(0, 10);
-  const dateLabel = nextMonday.toLocaleDateString('tr-TR', {
+const toLocalIsoDate = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const formatDateLabel = (date) =>
+  date.toLocaleDateString('tr-TR', {
     day: 'numeric',
     month: 'long',
     weekday: 'long',
   });
 
-  return {
-    id: 1001,
-    teacherId: 1,
-    teacherName: 'Dr. Öğr. Üyesi Ahmet Yılmaz',
-    studentId: 101,
-    studentName: 'Örnek Öğrenci',
-    slotId: `1_${isoDate}_10:00`,
-    date: isoDate,
-    startTime: '10:00',
-    endTime: '10:15',
-    slotLabel: `${dateLabel} • 10:00 - 10:15`,
-    topic: 'Dönem projesi kapsamı hakkında soru',
-    status: 'Beklemede',
-    rejectReason: null,
-    cancelReason: null,
-    isPast: false,
-    canCancel: true,
-    canDecide: true,
-    canAddNote: false,
-    note: null,
-  };
+const recentWeekday = (daysAgo) => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  while (d.getDay() === 0 || d.getDay() === 6) {
+    d.setDate(d.getDate() - 1);
+  }
+  return d;
 };
 
-const mockAppointments = [createSeedMockAppointment()];
+const createSeedMockAppointments = () => {
+  const nextMonday = new Date();
+  const diff = (8 - nextMonday.getDay()) % 7 || 7;
+  nextMonday.setDate(nextMonday.getDate() + diff);
+
+  const pastApprovedDate = recentWeekday(10);
+  const pastRejectedDate = recentWeekday(5);
+  const pastCancelledDate = recentWeekday(2);
+
+  const build = ({ id, teacherId, teacherName, dateObj, startTime, endTime, topic, status, rejectReason, cancelReason, isPast }) => {
+    const isoDate = toLocalIsoDate(dateObj);
+    return {
+      id,
+      teacherId,
+      teacherName,
+      studentId: 101,
+      studentName: 'Örnek Öğrenci',
+      slotId: `${teacherId}_${isoDate}_${startTime}`,
+      date: isoDate,
+      startTime,
+      endTime,
+      slotLabel: `${formatDateLabel(dateObj)} • ${startTime} - ${endTime}`,
+      topic,
+      status,
+      rejectReason: rejectReason || null,
+      cancelReason: cancelReason || null,
+      isPast,
+      canCancel: !isPast && (status === 'Beklemede' || status === 'Onaylandı'),
+      canDecide: !isPast && status === 'Beklemede',
+      canAddNote: isPast && status === 'Onaylandı',
+      note: null,
+    };
+  };
+
+  return [
+    build({
+      id: 1002,
+      teacherId: 1,
+      teacherName: 'Dr. Öğr. Üyesi Ahmet Yılmaz',
+      dateObj: pastApprovedDate,
+      startTime: '10:00',
+      endTime: '10:15',
+      topic: 'Vize sınavı soruları değerlendirmesi',
+      status: 'Onaylandı',
+      isPast: true,
+    }),
+    build({
+      id: 1003,
+      teacherId: 2,
+      teacherName: 'Doç. Dr. Ayşe Kaya',
+      dateObj: pastRejectedDate,
+      startTime: '14:00',
+      endTime: '14:15',
+      topic: 'Laboratuvar ödevi ek süre talebi',
+      status: 'Reddedildi',
+      rejectReason: 'Bölüm toplantısı nedeniyle bu saatte uygun değilim.',
+      isPast: true,
+    }),
+    build({
+      id: 1004,
+      teacherId: 1,
+      teacherName: 'Dr. Öğr. Üyesi Ahmet Yılmaz',
+      dateObj: pastCancelledDate,
+      startTime: '10:15',
+      endTime: '10:30',
+      topic: 'Bitirme projesi kaynak önerileri',
+      status: 'İptal edildi',
+      cancelReason: 'Konferans katılımı nedeniyle gün kapatıldı.',
+      isPast: true,
+    }),
+    build({
+      id: 1001,
+      teacherId: 1,
+      teacherName: 'Dr. Öğr. Üyesi Ahmet Yılmaz',
+      dateObj: nextMonday,
+      startTime: '10:00',
+      endTime: '10:15',
+      topic: 'Dönem projesi kapsamı hakkında soru',
+      status: 'Beklemede',
+      isPast: false,
+    }),
+  ];
+};
+
+const mockAppointments = createSeedMockAppointments();
+
+const sortAppointments = (list) =>
+  [...list].sort((a, b) =>
+    `${a.date || ''} ${a.startTime || ''}`.localeCompare(`${b.date || ''} ${b.startTime || ''}`)
+  );
 
 const toMinutes = (timeStr) => {
   const [h, m] = timeStr.split(':').map(Number);
@@ -138,19 +216,13 @@ const generateTwoWeekSlots = (teacherId) => {
 
         if (slotDate <= now) continue; // Geçmiş saatleri gösterme
 
-        const isoDate = slotDate.toISOString().slice(0, 10);
+        const isoDate = toLocalIsoDate(slotDate);
         const slotId = `${teacherId}_${isoDate}_${s.start}`;
         if (bookedSlotIds.has(slotId)) continue; // Dolu dilimi gösterme
 
-        const dateLabel = slotDate.toLocaleDateString('tr-TR', {
-          day: 'numeric',
-          month: 'long',
-          weekday: 'long',
-        });
-
         results.push({
           id: slotId,
-          label: `${dateLabel} • ${s.start} - ${s.end}`,
+          label: `${formatDateLabel(slotDate)} • ${s.start} - ${s.end}`,
         });
       }
     }
@@ -323,25 +395,27 @@ export const appointmentService = {
     if (!USE_MOCK) {
       return request('/appointments');
     }
-    return mockAppointments
-      .filter((a) => a.studentId === studentId)
-      .map((a) => ({
+    return sortAppointments(mockAppointments.filter((a) => a.studentId === studentId)).map((a) => {
+      const copy = {
         ...a,
         canDecide: false,
-        canCancel: (a.status === 'Beklemede' || a.status === 'Onaylandı') && a.canCancel !== false,
-      }));
+        canAddNote: false,
+        canCancel: !a.isPast && (a.status === 'Beklemede' || a.status === 'Onaylandı') && a.canCancel !== false,
+      };
+      delete copy.note;
+      return copy;
+    });
   },
 
   async getIncoming(teacherId) {
     if (!USE_MOCK) {
       return request('/appointments');
     }
-    return mockAppointments
-      .filter((a) => a.teacherId === Number(teacherId))
-      .map((a) => ({
-        ...a,
-        canDecide: a.status === 'Beklemede' && !a.isPast,
-      }));
+    return sortAppointments(mockAppointments.filter((a) => a.teacherId === Number(teacherId))).map((a) => ({
+      ...a,
+      canDecide: a.status === 'Beklemede' && !a.isPast,
+      canAddNote: a.status === 'Onaylandı' && Boolean(a.isPast),
+    }));
   },
 
   async book(studentId, teacherId, slotId, slotLabel, topic) {
@@ -365,6 +439,7 @@ export const appointmentService = {
 
     const teacher = mockUsers.find((u) => u.id === Number(teacherId));
     const student = mockUsers.find((u) => u.id === Number(studentId));
+    const [, parsedDate = '', parsedStart = ''] = String(slotId).split('_');
     const appointment = {
       id: Date.now(),
       studentId,
@@ -372,6 +447,8 @@ export const appointmentService = {
       teacherId: Number(teacherId),
       teacherName: teacher ? teacher.name : 'Öğretim Üyesi',
       slotId,
+      date: parsedDate,
+      startTime: parsedStart,
       slotLabel,
       topic: cleanTopic,
       status: 'Beklemede',
@@ -384,7 +461,9 @@ export const appointmentService = {
       note: null,
     };
     mockAppointments.push(appointment);
-    return appointment;
+    const copy = { ...appointment };
+    delete copy.note;
+    return copy;
   },
 
   async approve(appointmentId) {
@@ -449,7 +528,7 @@ export const appointmentService = {
     target.status = 'İptal edildi';
     target.canCancel = false;
     target.canDecide = false;
-    target.cancelReason = trimmed || null;
+    target.cancelReason = trimmed || 'Öğrenci tarafından iptal edildi.';
     return { ...target };
   },
 };
