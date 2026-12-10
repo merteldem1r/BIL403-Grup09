@@ -328,6 +328,7 @@ export const appointmentService = {
       .map((a) => ({
         ...a,
         canDecide: false,
+        canCancel: (a.status === 'Beklemede' || a.status === 'Onaylandı') && a.canCancel !== false,
       }));
   },
 
@@ -426,6 +427,29 @@ export const appointmentService = {
     target.rejectReason = cleanReason;
     target.canDecide = false;
     target.canCancel = false;
+    return { ...target };
+  },
+
+  async cancel(appointmentId, reason) {
+    const trimmed = typeof reason === 'string' ? reason.trim() : '';
+
+    if (!USE_MOCK) {
+      return request(`/appointments/${appointmentId}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify(trimmed ? { reason: trimmed } : {}),
+      });
+    }
+
+    const target = mockAppointments.find((a) => a.id === appointmentId);
+    if (!target) throw new Error('Randevu bulunamadı.');
+    if (target.status !== 'Beklemede' && target.status !== 'Onaylandı') {
+      throw new Error('Yalnızca beklemedeki veya onaylanmış randevular iptal edilebilir.');
+    }
+
+    target.status = 'İptal edildi';
+    target.canCancel = false;
+    target.canDecide = false;
+    target.cancelReason = trimmed || null;
     return { ...target };
   },
 };

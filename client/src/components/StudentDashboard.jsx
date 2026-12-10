@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { appointmentService } from '../services/api';
 import { groupSlotsByDate, splitSlotLabel, statusTone } from '../lib/format';
 import { Alert, Avatar, CardHead, EmptyState, Stat, StatusBadge } from './common';
-import { IconCalendar, IconCheck, IconCheckCircle, IconClock, IconInbox } from './icons';
+import { IconCalendar, IconCheck, IconCheckCircle, IconClock, IconInbox, IconX } from './icons';
 
 function Step({ number, done, title, hint, children }) {
   return (
@@ -29,22 +29,59 @@ export default function StudentDashboard({ user }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const [apptError, setApptError] = useState('');
+  const [apptSuccess, setApptSuccess] = useState('');
+  const [confirmCancelId, setConfirmCancelId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+
   useEffect(() => {
-    appointmentService.getTeachers().then(setTeachers).catch((e) => setError(e.message));
-    appointmentService.getMine(user.id).then(setAppointments).catch((e) => setError(e.message));
+    let cancelled = false;
+
+    appointmentService
+      .getTeachers()
+      .then((data) => {
+        if (!cancelled) setTeachers(data);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+
+    appointmentService
+      .getMine(user.id)
+      .then((data) => {
+        if (!cancelled) setAppointments(data);
+      })
+      .catch((e) => {
+        if (!cancelled) setApptError(e.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user.id]);
 
   useEffect(() => {
-    setSelectedSlotId('');
-    if (!selectedTeacherId) {
-      setAvailableSlots([]);
-      return;
-    }
+    if (!selectedTeacherId) return;
+    let cancelled = false;
+
     appointmentService
       .getAvailableSlots(selectedTeacherId)
-      .then(setAvailableSlots)
-      .catch((e) => setError(e.message));
+      .then((slots) => {
+        if (!cancelled) setAvailableSlots(slots);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedTeacherId]);
+
+  const handleSelectTeacher = (teacherId) => {
+    setSelectedTeacherId(String(teacherId));
+    setSelectedSlotId('');
+  };
 
   const handleBooking = async (e) => {
     e.preventDefault();
@@ -71,6 +108,29 @@ export default function StudentDashboard({ user }) {
       setAppointments(updatedAppointments);
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleCancelConfirm = async (appointmentId) => {
+    setApptError('');
+    setApptSuccess('');
+    setBusyId(appointmentId);
+    try {
+      const updated = await appointmentService.cancel(appointmentId);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setConfirmCancelId(null);
+      setApptSuccess('Randevu iptal edildi; dilim yeniden boş olarak açıldı.');
+
+      if (selectedTeacherId) {
+        appointmentService
+          .getAvailableSlots(selectedTeacherId)
+          .then(setAvailableSlots)
+          .catch((e) => setApptError(e.message));
+      }
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -113,7 +173,7 @@ export default function StudentDashboard({ user }) {
                       type="button"
                       className="teacher-option"
                       aria-pressed={String(t.id) === String(selectedTeacherId)}
-                      onClick={() => setSelectedTeacherId(String(t.id))}
+                      onClick={() => handleSelectTeacher(t.id)}
                     >
                       <Avatar name={t.name} large />
                       <span className="teacher-text">
@@ -209,12 +269,20 @@ export default function StudentDashboard({ user }) {
             {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
           </CardHead>
 
+          {apptError && <Alert type="error">{apptError}</Alert>}
+          {apptSuccess && <Alert type="success">{apptSuccess}</Alert>}
+
           {appointments.length === 0 ? (
             <EmptyState icon={IconInbox}>Henüz bir randevunuz bulunmuyor.</EmptyState>
           ) : (
             <div className="appt-list">
               {appointments.map((apt, i) => {
                 const label = splitSlotLabel(apt.slotLabel);
+                const isBusy = busyId === apt.id;
+                const isActive = apt.status === 'Beklemede' || apt.status === 'Onaylandı';
+                const isConfirming = apt.canCancel && confirmCancelId === apt.id;
+                const cancelHintId = `cancel-hint-${apt.id}`;
+
                 return (
                   <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
                     <div className="date-tile" aria-hidden="true">
@@ -237,6 +305,57 @@ export default function StudentDashboard({ user }) {
                         {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
                       </div>
                       <div className="appt-topic">Konu: {apt.topic}</div>
+
+                      {isActive && !isConfirming && (
+                        <div className="appt-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            disabled={isBusy || !apt.canCancel}
+                            aria-describedby={!apt.canCancel ? cancelHintId : undefined}
+                            onClick={() => {
+                              setApptError('');
+                              setApptSuccess('');
+                              setConfirmCancelId(apt.id);
+                            }}
+                          >
+                            <IconX size={15} />
+                            <span>İptal Et</span>
+                          </button>
+                          {!apt.canCancel && (
+                            <span id={cancelHintId} className="appt-cancel-hint">
+                              Görüşmeye 30 dakikadan az kaldı
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {isActive && isConfirming && (
+                        <div className="appt-confirm" role="region" aria-label="İptal onayı">
+                          <p className="appt-confirm-text">
+                            Bu randevuyu iptal etmek istediğinize emin misiniz?
+                          </p>
+                          <div className="appt-actions">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              disabled={isBusy}
+                              onClick={() => handleCancelConfirm(apt.id)}
+                            >
+                              <IconX size={15} />
+                              <span>{isBusy ? 'İptal ediliyor...' : 'İptali Onayla'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-secondary"
+                              disabled={isBusy}
+                              onClick={() => setConfirmCancelId(null)}
+                            >
+                              Vazgeç
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
