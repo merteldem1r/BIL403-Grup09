@@ -55,6 +55,8 @@ const mockOfficeHours = [
   { id: 2, teacherId: 2, day: 'Çarşamba', startTime: '14:00', endTime: '15:00' },
 ];
 
+const mockClosedDays = [];
+
 const toLocalIsoDate = (date) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -199,12 +201,18 @@ const generateTwoWeekSlots = (teacherId) => {
       .filter((a) => a.status === 'Beklemede' || a.status === 'Onaylandı')
       .map((a) => a.slotId)
   );
+  const closedDateSet = new Set(
+    mockClosedDays
+      .filter((c) => c.teacherId === Number(teacherId))
+      .map((c) => c.date)
+  );
   const results = [];
 
   for (let offset = 0; offset < 14; offset++) {
     const date = new Date(now);
     date.setDate(now.getDate() + offset);
     const weekday = date.getDay();
+    if (closedDateSet.has(toLocalIsoDate(date))) continue;
 
     const matchingRanges = ranges.filter((r) => DAY_INDEX[r.day] === weekday);
     for (const range of matchingRanges) {
@@ -532,3 +540,74 @@ export const appointmentService = {
     return { ...target };
   },
 };
+
+export const closedDayService = {
+  async getMine(teacherId) {
+    if (!USE_MOCK) {
+      return request('/closed-days');
+    }
+    const today = toLocalIsoDate(new Date());
+    return mockClosedDays
+      .filter((c) => c.teacherId === Number(teacherId) && c.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(({ id, date, label, reason }) => ({ id, date, label, reason }));
+  },
+
+  async create(teacherId, date, reason) {
+    if (!USE_MOCK) {
+      return request('/closed-days', {
+        method: 'POST',
+        body: JSON.stringify({ date, reason }),
+      });
+    }
+
+    const cleanReason = reason.trim();
+    if (!date) throw new Error('Tarih zorunludur.');
+    if (!cleanReason) throw new Error('Gerekçe zorunludur.');
+    if (cleanReason.length > 200) throw new Error('Gerekçe en fazla 200 karakter olabilir.');
+
+    const today = toLocalIsoDate(new Date());
+    if (date < today) throw new Error('Geçmiş bir tarih kapatılamaz.');
+
+    const [y, m, d] = date.split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    if (dateObj.getDay() === 0 || dateObj.getDay() === 6) {
+      throw new Error('Yalnızca hafta içi günler (Pazartesi–Cuma) kapatılabilir.');
+    }
+
+    if (mockClosedDays.some((c) => c.teacherId === Number(teacherId) && c.date === date)) {
+      throw new Error('Bu gün zaten kapatılmış.');
+    }
+
+    const closedDay = {
+      id: Date.now(),
+      teacherId: Number(teacherId),
+      date,
+      label: formatDateLabel(dateObj),
+      reason: cleanReason,
+    };
+    mockClosedDays.push(closedDay);
+
+    let cancelledCount = 0;
+    for (const apt of mockAppointments) {
+      if (
+        apt.teacherId === Number(teacherId) &&
+        apt.date === date &&
+        !apt.isPast &&
+        (apt.status === 'Beklemede' || apt.status === 'Onaylandı')
+      ) {
+        apt.status = 'İptal edildi';
+        apt.cancelReason = cleanReason;
+        apt.canCancel = false;
+        apt.canDecide = false;
+        cancelledCount += 1;
+      }
+    }
+
+    return {
+      closedDay: { id: closedDay.id, date: closedDay.date, label: closedDay.label, reason: closedDay.reason },
+      cancelledCount,
+    };
+  },
+};
+
