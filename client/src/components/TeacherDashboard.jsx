@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { officeHourService } from '../services/api';
-import { slotCount } from '../lib/format';
-import { Alert, CardHead, EmptyState, Stat } from './common';
-import { IconCalendar, IconClock, IconGrid } from './icons';
+import { appointmentService, officeHourService } from '../services/api';
+import { slotCount, splitSlotLabel, statusTone } from '../lib/format';
+import { Alert, CardHead, EmptyState, Stat, StatusBadge } from './common';
+import { IconCalendar, IconCheck, IconClock, IconGrid, IconInbox, IconX } from './icons';
 
 const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
 const DAY_SHORT = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum' };
@@ -15,17 +15,37 @@ export default function TeacherDashboard({ user }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadOfficeHours = async () => {
-    try {
-      const data = await officeHourService.getMine(user.id);
-      setOfficeHours(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const [appointments, setAppointments] = useState([]);
+  const [apptError, setApptError] = useState('');
+  const [apptSuccess, setApptSuccess] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [rejectingId, setRejectingId] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   useEffect(() => {
-    loadOfficeHours();
+    let cancelled = false;
+
+    officeHourService
+      .getMine(user.id)
+      .then((data) => {
+        if (!cancelled) setOfficeHours(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      });
+
+    appointmentService
+      .getIncoming(user.id)
+      .then((data) => {
+        if (!cancelled) setAppointments(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setApptError(err.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user.id]);
 
   const handleSave = async (e) => {
@@ -41,9 +61,65 @@ export default function TeacherDashboard({ user }) {
     try {
       await officeHourService.create(user.id, day, startTime, endTime);
       setSuccess(`${day} ${startTime} - ${endTime} aralığı kaydedildi ve 15 dakikalık dilimlere bölündü.`);
-      await loadOfficeHours();
+      const updated = await officeHourService.getMine(user.id);
+      setOfficeHours(updated);
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleApprove = async (appointmentId) => {
+    setApptError('');
+    setApptSuccess('');
+    setBusyId(appointmentId);
+    try {
+      const updated = await appointmentService.approve(appointmentId);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      if (rejectingId === appointmentId) {
+        setRejectingId(null);
+        setRejectReason('');
+      }
+      setApptSuccess('Randevu talebi onaylandı.');
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openRejectForm = (appointmentId) => {
+    setApptError('');
+    setApptSuccess('');
+    setRejectingId(appointmentId);
+    setRejectReason('');
+  };
+
+  const closeRejectForm = () => {
+    setRejectingId(null);
+    setRejectReason('');
+  };
+
+  const handleRejectSubmit = async (e, appointmentId) => {
+    e.preventDefault();
+    setApptError('');
+    setApptSuccess('');
+
+    if (!rejectReason.trim()) {
+      setApptError('Ret gerekçesi zorunludur.');
+      return;
+    }
+
+    setBusyId(appointmentId);
+    try {
+      const updated = await appointmentService.reject(appointmentId, rejectReason);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setRejectingId(null);
+      setRejectReason('');
+      setApptSuccess('Randevu talebi reddedildi; dilim yeniden boş olarak açıldı.');
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -52,6 +128,7 @@ export default function TeacherDashboard({ user }) {
   const activeDays = new Set(officeHours.map((o) => o.day)).size;
   const previewCount = slotCount(startTime, endTime);
   const week = DAYS.map((d) => ({ day: d, items: officeHours.filter((o) => o.day === d) }));
+  const pendingCount = appointments.filter((a) => a.status === 'Beklemede').length;
 
   return (
     <>
@@ -60,14 +137,15 @@ export default function TeacherDashboard({ user }) {
           <p className="eyebrow">Öğretim Üyesi Paneli</p>
           <h1 className="dash-title">Hoş geldiniz, {user.name}</h1>
           <p className="dash-sub">
-            Haftalık ofis saatlerinizi tanımlayın; öğrenciler önümüzdeki 2 hafta için 15 dakikalık
-            dilimlerden randevu alabilir.
+            Haftalık ofis saatlerinizi tanımlayın; gelen randevu taleplerini onaylayın veya gerekçe
+            belirterek reddedin.
           </p>
         </div>
         <div className="stats">
           <Stat value={officeHours.length} label="Tanımlı aralık" />
           <Stat value={totalSlots} label="Haftalık dilim" />
           <Stat value={`${activeDays}/5`} label="Aktif gün" />
+          <Stat value={pendingCount} label="Bekleyen talep" />
         </div>
       </section>
 
@@ -192,6 +270,132 @@ export default function TeacherDashboard({ user }) {
                       )}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="card card--full" style={{ '--i': 2 }}>
+          <CardHead
+            icon={IconInbox}
+            accent
+            title="Gelen Randevular"
+            subtitle="Öğrencilerden gelen randevu taleplerini onaylayın veya gerekçe yazarak reddedin."
+          >
+            {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
+          </CardHead>
+
+          {apptError && <Alert type="error">{apptError}</Alert>}
+          {apptSuccess && <Alert type="success">{apptSuccess}</Alert>}
+
+          {appointments.length === 0 ? (
+            <EmptyState icon={IconInbox}>Henüz gelen bir randevu talebi yok.</EmptyState>
+          ) : (
+            <div className="appt-list">
+              {appointments.map((apt, i) => {
+                const label = splitSlotLabel(apt.slotLabel);
+                const isBusy = busyId === apt.id;
+                const isRejecting = rejectingId === apt.id;
+
+                return (
+                  <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
+                    <div className="date-tile" aria-hidden="true">
+                      {label.ok ? (
+                        <>
+                          <div className="date-tile-day">{label.day}</div>
+                          <div className="date-tile-month">{label.month.slice(0, 3)}</div>
+                        </>
+                      ) : (
+                        <IconCalendar size={20} />
+                      )}
+                    </div>
+
+                    <div className="appt-body">
+                      <div className="appt-top">
+                        <div className="appt-teacher">{apt.studentName}</div>
+                        <StatusBadge status={apt.status} />
+                      </div>
+                      <div className="appt-time">
+                        <IconClock size={13} />
+                        {label.ok ? `${label.datePart} · ${label.timePart}` : apt.slotLabel}
+                      </div>
+                      <div className="appt-topic">Konu: {apt.topic}</div>
+
+                      {apt.rejectReason && (
+                        <div className="appt-reason">
+                          <strong>Ret gerekçesi:</strong> {apt.rejectReason}
+                        </div>
+                      )}
+
+                      {apt.canDecide && !isRejecting && (
+                        <div className="appt-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-success"
+                            disabled={isBusy}
+                            onClick={() => handleApprove(apt.id)}
+                          >
+                            <IconCheck size={15} />
+                            <span>{isBusy ? 'İşleniyor...' : 'Onayla'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            disabled={isBusy}
+                            onClick={() => openRejectForm(apt.id)}
+                          >
+                            <IconX size={15} />
+                            <span>Reddet</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {apt.canDecide && isRejecting && (
+                        <form className="appt-form" onSubmit={(e) => handleRejectSubmit(e, apt.id)}>
+                          <div className="field">
+                            <label className="field-label" htmlFor={`reject-reason-${apt.id}`}>
+                              Ret Gerekçesi <span className="field-hint">(Zorunlu, en fazla 200 karakter)</span>
+                            </label>
+                            <textarea
+                              id={`reject-reason-${apt.id}`}
+                              className="input input--sm"
+                              rows={2}
+                              maxLength={200}
+                              required
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              placeholder="Randevuyu neden reddettiğinizi kısaca yazın..."
+                            />
+                            <div className={`counter${rejectReason.length === 200 ? ' counter--max' : ''}`}>
+                              <div className="counter-bar">
+                                <div className="counter-fill" style={{ width: `${rejectReason.length / 2}%` }} />
+                              </div>
+                              <span>{rejectReason.length}/200 karakter</span>
+                            </div>
+                          </div>
+                          <div className="appt-actions">
+                            <button
+                              type="submit"
+                              className="btn btn-sm btn-danger"
+                              disabled={isBusy || !rejectReason.trim()}
+                            >
+                              <IconX size={15} />
+                              <span>{isBusy ? 'Reddediliyor...' : 'Reddi Onayla'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-secondary"
+                              disabled={isBusy}
+                              onClick={closeRejectForm}
+                            >
+                              Vazgeç
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  </article>
                 );
               })}
             </div>
