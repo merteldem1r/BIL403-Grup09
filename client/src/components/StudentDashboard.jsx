@@ -125,7 +125,7 @@ export default function StudentDashboard({ user }) {
         appointmentService
           .getAvailableSlots(selectedTeacherId)
           .then(setAvailableSlots)
-          .catch(() => {});
+          .catch((e) => setApptError(e.message));
       }
     } catch (err) {
       setApptError(err.message);
@@ -279,7 +279,9 @@ export default function StudentDashboard({ user }) {
               {appointments.map((apt, i) => {
                 const label = splitSlotLabel(apt.slotLabel);
                 const isBusy = busyId === apt.id;
-                const isConfirming = confirmCancelId === apt.id;
+                const isActive = apt.status === 'Beklemede' || apt.status === 'Onaylandı';
+                const isConfirming = apt.canCancel && confirmCancelId === apt.id;
+                const cancelHintId = `cancel-hint-${apt.id}`;
 
                 return (
                   <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
@@ -304,12 +306,13 @@ export default function StudentDashboard({ user }) {
                       </div>
                       <div className="appt-topic">Konu: {apt.topic}</div>
 
-                      {apt.canCancel && !isConfirming && (
+                      {isActive && !isConfirming && (
                         <div className="appt-actions">
                           <button
                             type="button"
                             className="btn btn-sm btn-danger"
-                            disabled={isBusy}
+                            disabled={isBusy || !apt.canCancel}
+                            aria-describedby={!apt.canCancel ? cancelHintId : undefined}
                             onClick={() => {
                               setApptError('');
                               setApptSuccess('');
@@ -319,10 +322,15 @@ export default function StudentDashboard({ user }) {
                             <IconX size={15} />
                             <span>İptal Et</span>
                           </button>
+                          {!apt.canCancel && (
+                            <span id={cancelHintId} className="appt-cancel-hint">
+                              Görüşmeye 30 dakikadan az kaldı
+                            </span>
+                          )}
                         </div>
                       )}
 
-                      {apt.canCancel && isConfirming && (
+                      {isActive && isConfirming && (
                         <div className="appt-confirm" role="region" aria-label="İptal onayı">
                           <p className="appt-confirm-text">
                             Bu randevuyu iptal etmek istediğinize emin misiniz?
