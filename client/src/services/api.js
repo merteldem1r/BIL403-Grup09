@@ -55,7 +55,41 @@ const mockOfficeHours = [
   { id: 2, teacherId: 2, day: 'Çarşamba', startTime: '14:00', endTime: '15:00' },
 ];
 
-const mockAppointments = [];
+const createSeedMockAppointment = () => {
+  const nextMonday = new Date();
+  const diff = (8 - nextMonday.getDay()) % 7 || 7;
+  nextMonday.setDate(nextMonday.getDate() + diff);
+  const isoDate = nextMonday.toISOString().slice(0, 10);
+  const dateLabel = nextMonday.toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    weekday: 'long',
+  });
+
+  return {
+    id: 1001,
+    teacherId: 1,
+    teacherName: 'Dr. Öğr. Üyesi Ahmet Yılmaz',
+    studentId: 101,
+    studentName: 'Örnek Öğrenci',
+    slotId: `1_${isoDate}_10:00`,
+    date: isoDate,
+    startTime: '10:00',
+    endTime: '10:15',
+    slotLabel: `${dateLabel} • 10:00 - 10:15`,
+    topic: 'Dönem projesi kapsamı hakkında soru',
+    status: 'Beklemede',
+    rejectReason: null,
+    cancelReason: null,
+    isPast: false,
+    canCancel: true,
+    canDecide: true,
+    canAddNote: false,
+    note: null,
+  };
+};
+
+const mockAppointments = [createSeedMockAppointment()];
 
 const toMinutes = (timeStr) => {
   const [h, m] = timeStr.split(':').map(Number);
@@ -82,7 +116,11 @@ const splitInto15Min = (startTime, endTime) => {
 const generateTwoWeekSlots = (teacherId) => {
   const now = new Date();
   const ranges = mockOfficeHours.filter((o) => o.teacherId === Number(teacherId));
-  const bookedSlotIds = new Set(mockAppointments.map((a) => a.slotId));
+  const bookedSlotIds = new Set(
+    mockAppointments
+      .filter((a) => a.status === 'Beklemede' || a.status === 'Onaylandı')
+      .map((a) => a.slotId)
+  );
   const results = [];
 
   for (let offset = 0; offset < 14; offset++) {
@@ -285,7 +323,24 @@ export const appointmentService = {
     if (!USE_MOCK) {
       return request('/appointments');
     }
-    return mockAppointments.filter((a) => a.studentId === studentId);
+    return mockAppointments
+      .filter((a) => a.studentId === studentId)
+      .map((a) => ({
+        ...a,
+        canDecide: false,
+      }));
+  },
+
+  async getIncoming(teacherId) {
+    if (!USE_MOCK) {
+      return request('/appointments');
+    }
+    return mockAppointments
+      .filter((a) => a.teacherId === Number(teacherId))
+      .map((a) => ({
+        ...a,
+        canDecide: a.status === 'Beklemede' && !a.isPast,
+      }));
   },
 
   async book(studentId, teacherId, slotId, slotLabel, topic) {
@@ -299,22 +354,78 @@ export const appointmentService = {
     const cleanTopic = topic.trim();
     if (!cleanTopic) throw new Error('Görüşme konusu zorunludur.');
     if (cleanTopic.length > 200) throw new Error('Konu en fazla 200 karakter olabilir.');
-    if (mockAppointments.some((a) => a.slotId === slotId)) {
+    if (
+      mockAppointments.some(
+        (a) => a.slotId === slotId && (a.status === 'Beklemede' || a.status === 'Onaylandı')
+      )
+    ) {
       throw new Error('Bu dilim az önce başka bir öğrenci tarafından alındı.');
     }
 
     const teacher = mockUsers.find((u) => u.id === Number(teacherId));
+    const student = mockUsers.find((u) => u.id === Number(studentId));
     const appointment = {
       id: Date.now(),
       studentId,
+      studentName: student ? student.name : 'Örnek Öğrenci',
       teacherId: Number(teacherId),
       teacherName: teacher ? teacher.name : 'Öğretim Üyesi',
       slotId,
       slotLabel,
       topic: cleanTopic,
       status: 'Beklemede',
+      rejectReason: null,
+      cancelReason: null,
+      isPast: false,
+      canCancel: true,
+      canDecide: false,
+      canAddNote: false,
+      note: null,
     };
     mockAppointments.push(appointment);
     return appointment;
+  },
+
+  async approve(appointmentId) {
+    if (!USE_MOCK) {
+      return request(`/appointments/${appointmentId}/approve`, {
+        method: 'PATCH',
+      });
+    }
+
+    const target = mockAppointments.find((a) => a.id === appointmentId);
+    if (!target) throw new Error('Randevu bulunamadı.');
+    if (target.status !== 'Beklemede' || target.isPast) {
+      throw new Error('Yalnızca beklemedeki ve yaklaşan randevular onaylanabilir.');
+    }
+
+    target.status = 'Onaylandı';
+    target.canDecide = false;
+    return { ...target };
+  },
+
+  async reject(appointmentId, reason) {
+    if (!USE_MOCK) {
+      return request(`/appointments/${appointmentId}/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason }),
+      });
+    }
+
+    const cleanReason = reason.trim();
+    if (!cleanReason) throw new Error('Ret gerekçesi zorunludur.');
+    if (cleanReason.length > 200) throw new Error('Ret gerekçesi en fazla 200 karakter olabilir.');
+
+    const target = mockAppointments.find((a) => a.id === appointmentId);
+    if (!target) throw new Error('Randevu bulunamadı.');
+    if (target.status !== 'Beklemede' || target.isPast) {
+      throw new Error('Yalnızca beklemedeki ve yaklaşan randevular reddedilebilir.');
+    }
+
+    target.status = 'Reddedildi';
+    target.rejectReason = cleanReason;
+    target.canDecide = false;
+    target.canCancel = false;
+    return { ...target };
   },
 };
