@@ -1536,3 +1536,24 @@ textarea.input--sm {
   line-height: 1.45;
 }
 
+/* --- H8: Öğretim üyesi görüşme notu ------------------------------------- */
+
+.appt-note {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.appt-note strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--primary-text);
+  font-size: 12px;
+}
+

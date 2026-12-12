@@ -539,6 +539,28 @@ export const appointmentService = {
     target.cancelReason = trimmed || 'Öğrenci tarafından iptal edildi.';
     return { ...target };
   },
+
+  async saveNote(appointmentId, note) {
+    if (!USE_MOCK) {
+      return request(`/appointments/${appointmentId}/note`, {
+        method: 'PUT',
+        body: JSON.stringify({ note }),
+      });
+    }
+
+    const cleanNote = note.trim();
+    if (!cleanNote) throw new Error('Görüşme notu boş olamaz.');
+    if (cleanNote.length > 1000) throw new Error('Görüşme notu en fazla 1000 karakter olabilir.');
+
+    const target = mockAppointments.find((a) => a.id === appointmentId);
+    if (!target) throw new Error('Randevu bulunamadı.');
+    if (target.status !== 'Onaylandı' || !target.isPast) {
+      throw new Error('Yalnızca geçmiş ve onaylanmış randevulara not eklenebilir.');
+    }
+
+    target.note = cleanNote;
+    return { ...target };
+  },
 };
 
 export const closedDayService = {
