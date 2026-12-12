@@ -26,6 +26,8 @@ export default function TeacherDashboard({ user }) {
   const [busyId, setBusyId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [noteText, setNoteText] = useState('');
   const [closedDays, setClosedDays] = useState([]);
   const [closeDate, setCloseDate] = useState(getTodayIso);
   const [closeReason, setCloseReason] = useState('');
@@ -92,6 +94,8 @@ export default function TeacherDashboard({ user }) {
     setActiveTab(tab);
     setRejectingId(null);
     setRejectReason('');
+    setEditingNoteId(null);
+    setNoteText('');
   };
 
   const handleApprove = async (appointmentId) => {
@@ -148,6 +152,42 @@ export default function TeacherDashboard({ user }) {
       setBusyId(null);
     }
   };
+
+  const openNoteForm = (apt) => {
+  setApptError('');
+  setApptSuccess('');
+  setEditingNoteId(apt.id);
+  setNoteText(apt.note || '');
+};
+
+const closeNoteForm = () => {
+  setEditingNoteId(null);
+  setNoteText('');
+};
+
+const handleNoteSubmit = async (e, appointmentId, hadNote) => {
+  e.preventDefault();
+  setApptError('');
+  setApptSuccess('');
+
+  if (!noteText.trim()) {
+    setApptError('Görüşme notu boş olamaz.');
+    return;
+  }
+
+  setBusyId(appointmentId);
+  try {
+    const updated = await appointmentService.saveNote(appointmentId, noteText);
+    setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    setEditingNoteId(null);
+    setNoteText('');
+    setApptSuccess(hadNote ? 'Görüşme notu güncellendi.' : 'Görüşme notu kaydedildi.');
+  } catch (err) {
+    setApptError(err.message);
+  } finally {
+    setBusyId(null);
+  }
+};
 
   const handleCloseDay = async (e) => {
   e.preventDefault();
@@ -402,6 +442,7 @@ export default function TeacherDashboard({ user }) {
                   const label = splitSlotLabel(apt.slotLabel);
                   const isBusy = busyId === apt.id;
                   const isRejecting = rejectingId === apt.id;
+                  const isEditingNote = editingNoteId === apt.id;
 
                   return (
                     <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
@@ -438,6 +479,75 @@ export default function TeacherDashboard({ user }) {
                             <strong>İptal gerekçesi:</strong> {apt.cancelReason}
                           </div>
                         )}
+
+                        {apt.note && !isEditingNote && (
+                       <div className="appt-note">
+                         <strong>Görüşme Notu</strong>
+                         {apt.note}
+                       </div>
+                     )}
+
+                     {apt.canAddNote && !isEditingNote && (
+                       <div className="appt-actions">
+                         <button
+                           type="button"
+                           className="btn btn-sm btn-secondary"
+                           disabled={isBusy}
+                           onClick={() => openNoteForm(apt)}
+                         >
+                           <span>{apt.note ? 'Notu Düzenle' : 'Not Ekle'}</span>
+                         </button>
+                       </div>
+                     )}
+
+                     {apt.canAddNote && isEditingNote && (
+                       <form
+                         className="appt-form"
+                         onSubmit={(e) => handleNoteSubmit(e, apt.id, Boolean(apt.note))}
+                       >
+                         <div className="field">
+                           <label className="field-label" htmlFor={`note-input-${apt.id}`}>
+                             Görüşme Notu{' '}
+                             <span className="field-hint">(Yalnız size görünür, en fazla 1000 karakter)</span>
+                           </label>
+                           <textarea
+                             id={`note-input-${apt.id}`}
+                             className="input input--sm"
+                             rows={3}
+                             maxLength={1000}
+                             required
+                             value={noteText}
+                             onChange={(e) => setNoteText(e.target.value)}
+                             placeholder="Görüşmede konuşulanları veya takip notlarınızı yazın..."
+                           />
+                           <div className={`counter${noteText.length === 1000 ? ' counter--max' : ''}`}>
+                             <div className="counter-bar">
+                               <div className="counter-fill" style={{ width: `${noteText.length / 10}%` }} />
+                             </div>
+                             <span>{noteText.length}/1000 karakter</span>
+                           </div>
+                         </div>
+                         <div className="appt-actions">
+                           <button
+                             type="submit"
+                             className="btn btn-sm btn-primary"
+                             disabled={isBusy || !noteText.trim()}
+                           >
+                             <IconCheck size={15} />
+                             <span>{isBusy ? 'Kaydediliyor...' : 'Notu Kaydet'}</span>
+                           </button>
+                           <button
+                             type="button"
+                             className="btn btn-sm btn-secondary"
+                             disabled={isBusy}
+                             onClick={closeNoteForm}
+                           >
+                             Vazgeç
+                           </button>
+                         </div>
+                       </form>
+                     )}
+
 
                         {apt.canDecide && !isRejecting && (
                           <div className="appt-actions">
