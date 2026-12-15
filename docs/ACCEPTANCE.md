@@ -89,7 +89,7 @@ _3.5 – İkinci öğrenci alınan dilimi görmüyor_
 
 ## Sprint 2 (H4–H8)
 
-- **Tarih:** 13.12.2026 (H5'in 30 dakika kuralı ve H8: 14.12.2026)
+- **Tarih:** 13.12.2026 (H5'in 30 dakika kuralı ve H8: 15.12.2026)
 - **Deneyen:** Tuba Hatun Aydın (ürün sahibi)
 - **Ortam:** Windows 10, Node.js 22.23.5, Chrome; `npm run build && npm start` → http://localhost:4000 (gerçek API)
 - **Hesaplar:** Hazır tanımlı iki öğretim üyesi hesabı (Doç. Dr. Ayşe Kaya, Dr. Öğr. Üyesi Ahmet Yılmaz) ve Sprint 1'de açılan iki öğrenci hesabı
@@ -130,7 +130,7 @@ _4.5 – Öğrenci durumu görüyor, 10:15 dilimi yeniden boş_
 | # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
 | --- | --- | --- | --- | --- | --- |
 | 5.1 | Görüşmeye 30 dakikadan fazla varsa iptal edilir ve dilim yeniden boşalır | 14 Aralık 10:30 dilimini al, İptal Et → İptali Onayla | Önce onay sorulur; randevu "İptal edildi", 10:30 dilimi yeniden boş | Geçti | `cancel.test.js` |
-| 5.2 | 30 dakikadan az kaldıysa iptal düğmesi pasiftir ve sunucu reddeder | 14 Aralık 09:30–10:00 arası 10:00 randevusuna bak | İptal Et düğmesi pasif | Bekliyor | `cancel.test.js` |
+| 5.2 | 30 dakikadan az kaldıysa iptal düğmesi pasiftir ve sunucu reddeder | Ayşe Kaya'ya Salı 19:15–19:45 ofis saati ekle; öğrenciyle saat 19:03'te 15 Aralık 19:15 dilimini al | İptal Et pasif, yanında "Görüşmeye 30 dakikadan az kaldı" | Geçti | `cancel.test.js` |
 | 5.3 | Öğrenci yalnız kendi randevusunu iptal edebilir | Arayüzden denenemez (başkasının randevusu görünmüyor) | Sunucu isteği reddeder | Otomatik testle doğrulandı | `cancel.test.js` |
 
 <img src="assets/kabul/h5-1-iptal-onayi.png" alt="5.1 – İptal öncesi onay soruluyor" width="600">
@@ -140,6 +140,10 @@ _5.1 – İptal öncesi onay soruluyor_
 <img src="assets/kabul/h5-2-iptal-dilim-bos.png" alt="5.1 – Randevu iptal edildi, 10:30 dilimi yeniden boş" width="600">
 
 _5.1 – Randevu iptal edildi, 10:30 dilimi yeniden boş_
+
+<img src="assets/kabul/h5-3-otuz-dakika.png" alt="5.2 – 30 dakikadan az kalınca İptal Et pasif" width="600">
+
+_5.2 – 30 dakikadan az kalınca İptal Et pasif_
 
 ### H6 – Randevu geçmişi (#6)
 
@@ -181,5 +185,24 @@ _7.3 – 21 Aralık dilimleri listeden kalktı_
 
 | # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
 | --- | --- | --- | --- | --- | --- |
-| 8.1 | Not yalnız geçmiş ve onaylanmış randevulara eklenir | 14 Aralık 10:15'ten sonra Ayşe Kaya ile Geçmiş sekmesi | Onaylı randevuda not ekleme var, diğerlerinde yok | Bekliyor | `note.test.js` |
-| 8.2 | Notu yalnız o öğretim üyesi görür | Öğrenci hesabıyla aynı randevuya bak | Not görünmez | Bekliyor | `note.test.js` |
+| 8.1 | Not yalnız geçmiş ve onaylanmış randevulara eklenir | Ayşe Kaya ile Geçmiş sekmesi | "Not Ekle" yalnız onaylı 14 Aralık 10:00 randevusunda; reddedilen, iptal edilen ve beklemedekilerde yok | Geçti | `note.test.js` |
+| 8.2 | Not kaydedilir ve öğretim üyesine görünür | Not Ekle → not yaz → Notu Kaydet | "Görüşme Notu" kutusunda görünür, "Notu Düzenle" düğmesi gelir | Geçti | `note.test.js` |
+| 8.3 | Notu yalnız o öğretim üyesi görür | Öğrenci hesabıyla Geçmiş sekmesinde aynı randevuya bak | Not görünmez | Geçti | `note.test.js` |
+
+<img src="assets/kabul/h8-1-not-ekle.png" alt="8.1 – Not Ekle yalnız onaylı geçmiş randevuda" width="600">
+
+_8.1 – Not Ekle yalnız onaylı geçmiş randevuda_
+
+<img src="assets/kabul/h8-2-not-kaydedildi.png" alt="8.2 – Not kaydedildi" width="600">
+
+_8.2 – Not kaydedildi_
+
+<img src="assets/kabul/h8-3-ogrenci-notu-gormez.png" alt="8.3 – Öğrenci notu görmüyor" width="600">
+
+_8.3 – Öğrenci notu görmüyor_
+
+**Sonuç:** H4, H5, H6, H7 ve H8'in bütün kabul ölçütleri sağlanıyor.
+
+### Bulgular
+
+- **Süresi geçen bekleyen talepler:** Öğretim üyesi onaylamadan tarihi geçen bir talep (30 Kasım 10:00) Geçmiş sekmesinde hâlâ "Beklemede" görünüyor. Kabul ölçütlerini bozmuyor, ama "Süresi doldu" gibi bir durumla gösterilmesi daha anlaşılır olur.
