@@ -86,3 +86,123 @@ _3.5 – İkinci öğrenci alınan dilimi görmüyor_
 - **Windows'ta kurulum:** `npm install`, `better-sqlite3` paketini derlemeye çalışıp Visual Studio C++ araçları olmadığı için hata veriyor.
   Paket Windows için hazır derlenmiş dosyayla geldiğinden derlemeye gerek yok: `npm install --ignore-scripts` ile kurulum sorunsuz tamamlanıyor ve uygulama çalışıyor.
   README'nin kurulum bölümüne not olarak eklenmesi önerilir.
+
+## Sprint 2 (H4–H8)
+
+- **Tarih:** 13.12.2026 (H5'in 30 dakika kuralı ve H8: 15.12.2026)
+- **Deneyen:** Tuba Hatun Aydın (ürün sahibi)
+- **Ortam:** Windows 10, Node.js 22.23.5, Chrome; `npm run build && npm start` → http://localhost:4000 (gerçek API)
+- **Hesaplar:** Hazır tanımlı iki öğretim üyesi hesabı (Doç. Dr. Ayşe Kaya, Dr. Öğr. Üyesi Ahmet Yılmaz) ve Sprint 1'de açılan iki öğrenci hesabı
+- **Ekran görüntüleri:** Öğrenci ad ve e-postaları bulanıklaştırılmıştır (KVKK).
+
+### H4 – Randevu onaylama ve reddetme (#4)
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | Öğretim üyesi kendi dilimlerine gelen talepleri görür | Öğrenciyle 14 Aralık 10:00 ve 10:15 dilimlerini al, Ayşe Kaya ile giriş | İki talep "Beklemede", Onayla/Reddet düğmeleriyle listelenir | Geçti | `list.test.js` |
+| 4.2 | Ret için gerekçe zorunludur | 10:15 talebinde Reddet, gerekçe boş | "Reddi Onayla" düğmesi pasif kalır | Geçti | `decide.test.js` |
+| 4.3 | Talep onaylanır ya da gerekçeyle reddedilir | 10:15'i gerekçe yazarak reddet, 10:00'ı onayla | 10:00 "Onaylandı", 10:15 "Reddedildi" ve gerekçesi görünür | Geçti | `decide.test.js` |
+| 4.4 | Başka öğretim üyesi bu talepleri görmez | Ahmet Yılmaz ile giriş | Gelen randevular listesi boş | Geçti | `list.test.js` |
+| 4.5 | Durum değişikliği öğrencinin listesinde görünür, reddedilen dilim yeniden boşalır | Öğrenci hesabıyla giriş, Ayşe Kaya'yı seç | Onaylandı/Reddedildi ve ret gerekçesi görünür; 10:15 dilimi yeniden boş | Geçti | `decide.test.js` |
+
+<img src="assets/kabul/h4-1-gelen-randevular.png" alt="4.1 – Öğretim üyesi gelen talepleri görüyor" width="600">
+
+_4.1 – Öğretim üyesi gelen talepleri görüyor_
+
+<img src="assets/kabul/h4-2-gerekce-zorunlu.png" alt="4.2 – Gerekçe boşken Reddi Onayla pasif" width="600">
+
+_4.2 – Gerekçe boşken Reddi Onayla pasif_
+
+<img src="assets/kabul/h4-3-onay-ret.png" alt="4.3 – Bir talep onaylandı, diğeri gerekçeyle reddedildi" width="600">
+
+_4.3 – Bir talep onaylandı, diğeri gerekçeyle reddedildi_
+
+<img src="assets/kabul/h4-4-diger-ogretim-uyesi.png" alt="4.4 – Diğer öğretim üyesi bu talepleri görmüyor" width="600">
+
+_4.4 – Diğer öğretim üyesi bu talepleri görmüyor_
+
+<img src="assets/kabul/h4-5-ogrenci-durum-dilim.png" alt="4.5 – Öğrenci durumu görüyor, 10:15 dilimi yeniden boş" width="600">
+
+_4.5 – Öğrenci durumu görüyor, 10:15 dilimi yeniden boş_
+
+### H5 – Randevu iptali (#5)
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 5.1 | Görüşmeye 30 dakikadan fazla varsa iptal edilir ve dilim yeniden boşalır | 14 Aralık 10:30 dilimini al, İptal Et → İptali Onayla | Önce onay sorulur; randevu "İptal edildi", 10:30 dilimi yeniden boş | Geçti | `cancel.test.js` |
+| 5.2 | 30 dakikadan az kaldıysa iptal düğmesi pasiftir ve sunucu reddeder | Ayşe Kaya'ya Salı 19:15–19:45 ofis saati ekle; öğrenciyle saat 19:03'te 15 Aralık 19:15 dilimini al | İptal Et pasif, yanında "Görüşmeye 30 dakikadan az kaldı" | Geçti | `cancel.test.js` |
+| 5.3 | Öğrenci yalnız kendi randevusunu iptal edebilir | Arayüzden denenemez (başkasının randevusu görünmüyor) | Sunucu isteği reddeder | Otomatik testle doğrulandı | `cancel.test.js` |
+
+<img src="assets/kabul/h5-1-iptal-onayi.png" alt="5.1 – İptal öncesi onay soruluyor" width="600">
+
+_5.1 – İptal öncesi onay soruluyor_
+
+<img src="assets/kabul/h5-2-iptal-dilim-bos.png" alt="5.1 – Randevu iptal edildi, 10:30 dilimi yeniden boş" width="600">
+
+_5.1 – Randevu iptal edildi, 10:30 dilimi yeniden boş_
+
+<img src="assets/kabul/h5-3-otuz-dakika.png" alt="5.2 – 30 dakikadan az kalınca İptal Et pasif" width="600">
+
+_5.2 – 30 dakikadan az kalınca İptal Et pasif_
+
+### H6 – Randevu geçmişi (#6)
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 6.1 | Yaklaşan ve geçmiş randevular ayrı listelerde, tarih sırasıyla görünür | Öğrenci hesabında Yaklaşan ve Geçmiş sekmeleri | 14 ve 21 Aralık randevuları Yaklaşan'da sıralı; 30 Kasım Geçmiş'te | Geçti | `list.test.js` |
+| 6.2 | Durumlar Beklemede/Onaylandı/Reddedildi/İptal edildi olarak görünür | Yaklaşan listesini inceleme | Dört durum da etiketiyle, ret/iptal gerekçesiyle görünür | Geçti | `list.test.js` |
+| 6.3 | Her kullanıcı yalnız kendi randevularını görür | İkinci öğrenci hesabıyla giriş | Yaklaşan 0, Geçmiş 0 | Geçti | `list.test.js` |
+
+<img src="assets/kabul/h6-1-gecmis-sekmesi.png" alt="6.1 – Geçmiş randevu ayrı sekmede" width="600">
+
+_6.1 – Geçmiş randevu ayrı sekmede_
+
+<img src="assets/kabul/h6-2-baska-ogrenci.png" alt="6.3 – Başka öğrenci bu randevuları görmüyor" width="600">
+
+_6.3 – Başka öğrenci bu randevuları görmüyor_
+
+### H7 – İzinli gün kapatma (#7)
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 7.1 | Gün gerekçeyle kapatılır, o günkü randevular iptal edilir | Öğrenciyle 21 Aralık 10:00'ı al; Ayşe Kaya ile 21.12.2026'yı "Konferansta olacağım." gerekçesiyle kapat | "21 Aralık Pazartesi kapatıldı; bu güne ait 1 randevu iptal edildi."; gün kapalı günler listesinde | Geçti | `closedDays.test.js` |
+| 7.2 | İptal edilen randevu öğrencinin listesinde gerekçesiyle görünür | Öğrenci hesabıyla giriş | 21 Aralık randevusu "İptal edildi", gerekçe "Konferansta olacağım." | Geçti | `closedDays.test.js` |
+| 7.3 | Kapatılan güne yeni randevu alınamaz | Öğrenci hesabıyla Ayşe Kaya'yı seç | 21 Aralık dilimleri listede yok | Geçti | `closedDays.test.js` |
+
+<img src="assets/kabul/h7-1-gun-kapatildi.png" alt="7.1 – Gün kapatıldı, 1 randevu iptal edildi" width="600">
+
+_7.1 – Gün kapatıldı, 1 randevu iptal edildi_
+
+<img src="assets/kabul/h7-2-iptal-gerekcesi.png" alt="7.2 – Öğrenci iptal gerekçesini görüyor" width="600">
+
+_7.2 – Öğrenci iptal gerekçesini görüyor_
+
+<img src="assets/kabul/h7-3-dilimler-kalkti.png" alt="7.3 – 21 Aralık dilimleri listeden kalktı" width="600">
+
+_7.3 – 21 Aralık dilimleri listeden kalktı_
+
+### H8 – Görüşme notu (#8)
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 8.1 | Not yalnız geçmiş ve onaylanmış randevulara eklenir | Ayşe Kaya ile Geçmiş sekmesi | "Not Ekle" yalnız onaylı 14 Aralık 10:00 randevusunda; reddedilen, iptal edilen ve beklemedekilerde yok | Geçti | `note.test.js` |
+| 8.2 | Not kaydedilir ve öğretim üyesine görünür | Not Ekle → not yaz → Notu Kaydet | "Görüşme Notu" kutusunda görünür, "Notu Düzenle" düğmesi gelir | Geçti | `note.test.js` |
+| 8.3 | Notu yalnız o öğretim üyesi görür | Öğrenci hesabıyla Geçmiş sekmesinde aynı randevuya bak | Not görünmez | Geçti | `note.test.js` |
+
+<img src="assets/kabul/h8-1-not-ekle.png" alt="8.1 – Not Ekle yalnız onaylı geçmiş randevuda" width="600">
+
+_8.1 – Not Ekle yalnız onaylı geçmiş randevuda_
+
+<img src="assets/kabul/h8-2-not-kaydedildi.png" alt="8.2 – Not kaydedildi" width="600">
+
+_8.2 – Not kaydedildi_
+
+<img src="assets/kabul/h8-3-ogrenci-notu-gormez.png" alt="8.3 – Öğrenci notu görmüyor" width="600">
+
+_8.3 – Öğrenci notu görmüyor_
+
+**Sonuç:** H4, H5, H6, H7 ve H8'in bütün kabul ölçütleri sağlanıyor.
+
+### Bulgular
+
+- **Süresi geçen bekleyen talepler:** Öğretim üyesi onaylamadan tarihi geçen bir talep (30 Kasım 10:00) Geçmiş sekmesinde hâlâ "Beklemede" görünüyor. Kabul ölçütlerini bozmuyor, ama "Süresi doldu" gibi bir durumla gösterilmesi daha anlaşılır olur.
