@@ -380,6 +380,46 @@ export const officeHourService = {
     mockOfficeHours.push(created);
     return { ...created, slots: splitInto15Min(startTime, endTime) };
   },
+
+  async remove(officeHourId) {
+    if (!USE_MOCK) {
+      await request(`/office-hours/${officeHourId}`, {
+        method: 'DELETE',
+      });
+      return;
+    }
+
+    const idx = mockOfficeHours.findIndex((item) => item.id === officeHourId);
+    if (idx === -1) throw new Error('Ofis saati aralığı bulunamadı.');
+
+    const target = mockOfficeHours[idx];
+    const startMin = toMinutes(target.startTime);
+    const endMin = toMinutes(target.endTime);
+
+    const blockingCount = mockAppointments.filter((a) => {
+      if (
+        a.teacherId !== target.teacherId ||
+        a.isPast ||
+        (a.status !== 'Beklemede' && a.status !== 'Onaylandı') ||
+        !a.date ||
+        !a.startTime
+      ) {
+        return false;
+      }
+      const [y, m, d] = a.date.split('-').map(Number);
+      const weekday = new Date(y, m - 1, d).getDay();
+      const aptMin = toMinutes(a.startTime);
+      return weekday === DAY_INDEX[target.day] && aptMin >= startMin && aptMin < endMin;
+    }).length;
+
+    if (blockingCount > 0) {
+      throw new Error(
+        `Bu aralıkta ${blockingCount} yaklaşan randevu var. Önce randevuları reddedin veya iptal edin.`
+      );
+    }
+
+    mockOfficeHours.splice(idx, 1);
+  },
 };
 
 export const appointmentService = {
@@ -422,6 +462,7 @@ export const appointmentService = {
     return sortAppointments(mockAppointments.filter((a) => a.teacherId === Number(teacherId))).map((a) => ({
       ...a,
       canDecide: a.status === 'Beklemede' && !a.isPast,
+      canCancel: a.status === 'Onaylandı' && !a.isPast,
       canAddNote: a.status === 'Onaylandı' && Boolean(a.isPast),
     }));
   },
@@ -489,6 +530,7 @@ export const appointmentService = {
 
     target.status = 'Onaylandı';
     target.canDecide = false;
+    target.canCancel = !target.isPast;
     return { ...target };
   },
 
@@ -518,27 +560,38 @@ export const appointmentService = {
   },
 
   async cancel(appointmentId, reason) {
-    const trimmed = typeof reason === 'string' ? reason.trim() : '';
+  const hasReasonArg = typeof reason === 'string';
+  const trimmed = hasReasonArg ? reason.trim() : '';
 
-    if (!USE_MOCK) {
-      return request(`/appointments/${appointmentId}/cancel`, {
-        method: 'PATCH',
-        body: JSON.stringify(trimmed ? { reason: trimmed } : {}),
-      });
+  if (!USE_MOCK) {
+    return request(`/appointments/${appointmentId}/cancel`, {
+      method: 'PATCH',
+      body: JSON.stringify(trimmed ? { reason: trimmed } : {}),
+    });
+  }
+
+  if (hasReasonArg) {
+    if (!trimmed) throw new Error('İptal gerekçesi zorunludur.');
+    if (trimmed.length > 200) throw new Error('İptal gerekçesi en fazla 200 karakter olabilir.');
+  }
+
+  const target = mockAppointments.find((a) => a.id === appointmentId);
+  if (!target) throw new Error('Randevu bulunamadı.');
+
+  if (hasReasonArg) {
+    if (target.status !== 'Onaylandı' || target.isPast) {
+      throw new Error('Yalnızca onaylanmış ve başlamamış randevular iptal edilebilir.');
     }
+  } else if (target.status !== 'Beklemede' && target.status !== 'Onaylandı') {
+    throw new Error('Yalnızca beklemedeki veya onaylanmış randevular iptal edilebilir.');
+  }
 
-    const target = mockAppointments.find((a) => a.id === appointmentId);
-    if (!target) throw new Error('Randevu bulunamadı.');
-    if (target.status !== 'Beklemede' && target.status !== 'Onaylandı') {
-      throw new Error('Yalnızca beklemedeki veya onaylanmış randevular iptal edilebilir.');
-    }
-
-    target.status = 'İptal edildi';
-    target.canCancel = false;
-    target.canDecide = false;
-    target.cancelReason = trimmed || 'Öğrenci tarafından iptal edildi.';
-    return { ...target };
-  },
+  target.status = 'İptal edildi';
+  target.canCancel = false;
+  target.canDecide = false;
+  target.cancelReason = trimmed || 'Öğrenci tarafından iptal edildi.';
+  return { ...target };
+},
 
   async saveNote(appointmentId, note) {
     if (!USE_MOCK) {
@@ -630,6 +683,25 @@ export const closedDayService = {
       closedDay: { id: closedDay.id, date: closedDay.date, label: closedDay.label, reason: closedDay.reason },
       cancelledCount,
     };
+  },
+
+  async remove(closedDayId) {
+    if (!USE_MOCK) {
+      await request(`/closed-days/${closedDayId}`, {
+        method: 'DELETE',
+      });
+      return;
+    }
+
+    const idx = mockClosedDays.findIndex((c) => c.id === closedDayId);
+    if (idx === -1) throw new Error('Kapalı gün bulunamadı.');
+
+    const today = toLocalIsoDate(new Date());
+    if (mockClosedDays[idx].date < today) {
+      throw new Error('Geçmiş bir kapalı gün yeniden açılamaz.');
+    }
+
+    mockClosedDays.splice(idx, 1);
   },
 };
 

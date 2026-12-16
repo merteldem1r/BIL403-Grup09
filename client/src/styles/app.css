@@ -1557,3 +1557,35 @@ textarea.input--sm {
   font-size: 12px;
 }
 
+/* --- H9: Ofis saati silme ve kapalı günü yeniden açma ------------------- */
+
+.range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.range-head .btn-sm,
+.closed-item .btn-sm {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.closed-item--row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.closed-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
