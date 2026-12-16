@@ -18,6 +18,9 @@ export default function TeacherDashboard({ user }) {
   const [officeHours, setOfficeHours] = useState([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [ohListError, setOhListError] = useState('');
+  const [ohListSuccess, setOhListSuccess] = useState('');
+  const [deletingOhId, setDeletingOhId] = useState(null);
 
   const [appointments, setAppointments] = useState([]);
   const [activeTab, setActiveTab] = useState('upcoming');
@@ -28,12 +31,15 @@ export default function TeacherDashboard({ user }) {
   const [rejectReason, setRejectReason] = useState('');
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [noteText, setNoteText] = useState('');
+  const [cancellingId, setCancellingId] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [closedDays, setClosedDays] = useState([]);
   const [closeDate, setCloseDate] = useState(getTodayIso);
   const [closeReason, setCloseReason] = useState('');
   const [closeError, setCloseError] = useState('');
   const [closeSuccess, setCloseSuccess] = useState('');
   const [closeBusy, setCloseBusy] = useState(false);
+  const [reopeningId, setReopeningId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +80,8 @@ export default function TeacherDashboard({ user }) {
     e.preventDefault();
     setError('');
     setSuccess('');
+    setOhListError('');
+    setOhListSuccess('');
 
     if (startTime >= endTime) {
       setError('Bitiş saati başlangıç saatinden sonra olmalıdır.');
@@ -90,12 +98,29 @@ export default function TeacherDashboard({ user }) {
     }
   };
 
+  const handleDeleteOfficeHour = async (item) => {
+  setOhListError('');
+  setOhListSuccess('');
+  setDeletingOhId(item.id);
+  try {
+    await officeHourService.remove(item.id);
+    setOfficeHours((prev) => prev.filter((o) => o.id !== item.id));
+    setOhListSuccess(`${item.day} ${item.startTime} – ${item.endTime} aralığı silindi.`);
+  } catch (err) {
+    setOhListError(err.message);
+  } finally {
+    setDeletingOhId(null);
+  }
+};
+
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setRejectingId(null);
     setRejectReason('');
     setEditingNoteId(null);
     setNoteText('');
+    setCancellingId(null);
+    setCancelReason('');
   };
 
   const handleApprove = async (appointmentId) => {
@@ -189,6 +214,46 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
   }
 };
 
+  const openCancelForm = (appointmentId) => {
+  setApptError('');
+  setApptSuccess('');
+  setRejectingId(null);
+  setRejectReason('');
+  setEditingNoteId(null);
+  setNoteText('');
+  setCancellingId(appointmentId);
+  setCancelReason('');
+};
+
+const closeCancelForm = () => {
+  setCancellingId(null);
+  setCancelReason('');
+};
+
+const handleCancelSubmit = async (e, appointmentId) => {
+  e.preventDefault();
+  setApptError('');
+  setApptSuccess('');
+
+  if (!cancelReason.trim()) {
+    setApptError('İptal gerekçesi zorunludur.');
+    return;
+  }
+
+  setBusyId(appointmentId);
+  try {
+    const updated = await appointmentService.cancel(appointmentId, cancelReason);
+    setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    setCancellingId(null);
+    setCancelReason('');
+    setApptSuccess('Onaylı randevu iptal edildi; dilim yeniden boş olarak açıldı.');
+  } catch (err) {
+    setApptError(err.message);
+  } finally {
+    setBusyId(null);
+  }
+};
+
   const handleCloseDay = async (e) => {
   e.preventDefault();
   setCloseError('');
@@ -228,6 +293,21 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
     setCloseBusy(false);
   }
   };
+
+  const handleReopenDay = async (item) => {
+  setCloseError('');
+  setCloseSuccess('');
+  setReopeningId(item.id);
+  try {
+    await closedDayService.remove(item.id);
+    setClosedDays((prev) => prev.filter((c) => c.id !== item.id));
+    setCloseSuccess(`${item.label} yeniden açıldı; bu günün dilimleri tekrar boş görünür.`);
+  } catch (err) {
+    setCloseError(err.message);
+  } finally {
+    setReopeningId(null);
+  }
+};
 
   // Yalnız görünüm için türetilen değerler
   const totalSlots = officeHours.reduce((n, o) => n + o.slots.length, 0);
@@ -345,6 +425,9 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
             subtitle="Önümüzdeki 2 hafta öğrencilere görünür."
           />
 
+          {ohListError && <Alert type="error">{ohListError}</Alert>}
+          {ohListSuccess && <Alert type="success">{ohListSuccess}</Alert>}
+
           {officeHours.length === 0 ? (
             <EmptyState icon={IconCalendar}>Henüz tanımlı ofis saatiniz yok.</EmptyState>
           ) : (
@@ -363,9 +446,21 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
                       ) : (
                         items.map((item) => (
                           <div key={item.id} className="range">
-                            <div className="range-time">
-                              <IconClock size={14} />
-                              {item.startTime} – {item.endTime}
+                            <div className="range-head">
+                              <div className="range-time">
+                                <IconClock size={14} />
+                                {item.startTime} – {item.endTime}
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                disabled={deletingOhId === item.id}
+                                aria-label={`${d} ${item.startTime} – ${item.endTime} aralığını sil`}
+                                onClick={() => handleDeleteOfficeHour(item)}
+                              >
+                                <IconX size={14} />
+                                <span>{deletingOhId === item.id ? 'Siliniyor...' : 'Sil'}</span>
+                              </button>
                             </div>
                             <div className="chips">
                               {item.slots.map((s) => (
@@ -443,6 +538,7 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
                   const isBusy = busyId === apt.id;
                   const isRejecting = rejectingId === apt.id;
                   const isEditingNote = editingNoteId === apt.id;
+                  const isCancelling = cancellingId === apt.id;
 
                   return (
                     <article key={apt.id} className={`appt tone-${statusTone(apt.status)}`} style={{ '--i': i }}>
@@ -572,6 +668,64 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
                           </div>
                         )}
 
+                        {apt.canCancel && !isCancelling && (
+                        <div className="appt-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            disabled={isBusy}
+                            onClick={() => openCancelForm(apt.id)}
+                          >
+                            <IconX size={15} />
+                            <span>İptal Et</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {apt.canCancel && isCancelling && (
+                        <form className="appt-form" onSubmit={(e) => handleCancelSubmit(e, apt.id)}>
+                          <div className="field">
+                            <label className="field-label" htmlFor={`cancel-reason-${apt.id}`}>
+                              İptal Gerekçesi <span className="field-hint">(Zorunlu, en fazla 200 karakter)</span>
+                            </label>
+                            <textarea
+                              id={`cancel-reason-${apt.id}`}
+                              className="input input--sm"
+                              rows={2}
+                              maxLength={200}
+                              required
+                              value={cancelReason}
+                              onChange={(e) => setCancelReason(e.target.value)}
+                              placeholder="Onaylı randevuyu neden iptal ettiğinizi kısaca yazın..."
+                            />
+                            <div className={`counter${cancelReason.length === 200 ? ' counter--max' : ''}`}>
+                              <div className="counter-bar">
+                                <div className="counter-fill" style={{ width: `${cancelReason.length / 2}%` }} />
+                              </div>
+                              <span>{cancelReason.length}/200 karakter</span>
+                            </div>
+                          </div>
+                          <div className="appt-actions">
+                            <button
+                              type="submit"
+                              className="btn btn-sm btn-danger"
+                              disabled={isBusy || !cancelReason.trim()}
+                            >
+                              <IconX size={15} />
+                              <span>{isBusy ? 'İptal ediliyor...' : 'İptali Onayla'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-secondary"
+                              disabled={isBusy}
+                              onClick={closeCancelForm}
+                            >
+                              Vazgeç
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
                         {apt.canDecide && isRejecting && (
                           <form className="appt-form" onSubmit={(e) => handleRejectSubmit(e, apt.id)}>
                             <div className="field">
@@ -633,6 +787,8 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
          {closedDays.length > 0 && <span className="count-pill">{closedDays.length}</span>}
        </CardHead>
 
+        {closeError && <Alert type="error">{closeError}</Alert>}
+        {closeSuccess && <Alert type="success">{closeSuccess}</Alert>}
        <div className="closed-grid">
          <form onSubmit={handleCloseDay}>
            <div className="field">
@@ -675,8 +831,7 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
              </div>
            </div>
 
-           {closeError && <Alert type="error">{closeError}</Alert>}
-           {closeSuccess && <Alert type="success">{closeSuccess}</Alert>}
+           
 
            <button
              type="submit"
@@ -693,14 +848,24 @@ const handleNoteSubmit = async (e, appointmentId, hadNote) => {
            ) : (
              <div className="closed-list">
                {closedDays.map((item) => (
-                 <div key={item.id} className="closed-item">
-                   <div className="closed-item-date">
-                     <IconCalendar size={14} />
-                     <span>{item.label}</span>
-                   </div>
-                   <div className="closed-item-reason">{item.reason}</div>
-                 </div>
-               ))}
+  <div key={item.id} className="closed-item closed-item--row">
+    <div className="closed-item-body">
+      <div className="closed-item-date">
+        <IconCalendar size={14} />
+        <span>{item.label}</span>
+      </div>
+      <div className="closed-item-reason">{item.reason}</div>
+    </div>
+    <button
+      type="button"
+      className="btn btn-sm btn-secondary"
+      disabled={reopeningId === item.id}
+      onClick={() => handleReopenDay(item)}
+    >
+      <span>{reopeningId === item.id ? 'Açılıyor...' : 'Yeniden Aç'}</span>
+    </button>
+  </div>
+))}
              </div>
            )}
          </div>
