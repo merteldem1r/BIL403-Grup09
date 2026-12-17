@@ -206,3 +206,44 @@ _8.3 – Öğrenci notu görmüyor_
 ### Bulgular
 
 - **Süresi geçen bekleyen talepler:** Öğretim üyesi onaylamadan tarihi geçen bir talep (30 Kasım 10:00) Geçmiş sekmesinde hâlâ "Beklemede" görünüyor. Kabul ölçütlerini bozmuyor, ama "Süresi doldu" gibi bir durumla gösterilmesi daha anlaşılır olur.
+
+## H9 – Ofis saati silme, günü yeniden açma, öğretim üyesi iptali (#21)
+
+- **Tarih:** 17.12.2026
+- **Deneyen:** Tuba Hatun Aydın (ürün sahibi)
+- **Ortam:** Sprint 2 ile aynı (`npm run build && npm start`, gerçek API)
+- **Ekran görüntüleri:** Öğrenci ad ve e-postaları bulanıklaştırılmıştır (KVKK).
+
+| # | Kabul ölçütü | Adım | Beklenen | Sonuç | Otomatik test |
+| --- | --- | --- | --- | --- | --- |
+| 9.1 | Aralıkta yaklaşan randevu varsa silinmez | Öğrenciyle 28 Aralık 10:00'ı al, Ayşe Kaya ile onayla; Pazartesi 10:00–11:00 için Sil | "Bu aralıkta 1 yaklaşan randevu var. Silmeden önce bu randevuları reddedin ya da iptal edin." | Geçti | `h9.test.js` |
+| 9.2 | Randevusu olmayan aralık silinir ve dilimleri öğrenciye görünmez | Salı 19:15–19:45 için Sil | "Salı 19:15 – 19:45 aralığı silindi."; öğrenci listesinde Salı dilimleri yok | Geçti | `h9.test.js` |
+| 9.3 | Kapatılan gün yeniden açılır, dilimleri geri gelir; iptal edilen randevu geri gelmez | Kapalı günlerde 21 Aralık için Yeniden Aç | "21 Aralık Pazartesi yeniden açıldı…"; öğrencide 21 Aralık dilimleri boş, eski randevu "İptal edildi" kalır | Geçti | `h9.test.js` |
+| 9.4 | Öğretim üyesi onaylı randevuyu yalnız gerekçeyle iptal eder | 28 Aralık randevusunda İptal Et, gerekçe boş | "İptali Onayla" pasif kalır | Geçti | `h9.test.js` |
+| 9.5 | İptal öğrencinin listesinde gerekçesiyle görünür, dilim boşalır | Gerekçe yazıp iptal et, öğrenci hesabıyla bak | 28 Aralık "İptal edildi", gerekçe görünür; 28 Aralık 10:00 yeniden boş | Geçti | `h9.test.js` |
+
+<img src="assets/kabul/h9-1-silme-engellendi.png" alt="9.1 – Yaklaşan randevusu olan aralık silinmiyor" width="600">
+
+_9.1 – Yaklaşan randevusu olan aralık silinmiyor_
+
+<img src="assets/kabul/h9-2-aralik-silindi.png" alt="9.2 – Randevusu olmayan aralık silindi" width="600">
+
+_9.2 – Randevusu olmayan aralık silindi_
+
+<img src="assets/kabul/h9-3-gun-yeniden-acildi.png" alt="9.3 – Kapatılan gün yeniden açıldı" width="600">
+
+_9.3 – Kapatılan gün yeniden açıldı_
+
+<img src="assets/kabul/h9-4-iptal-gerekce-zorunlu.png" alt="9.4 – Gerekçe boşken İptali Onayla pasif" width="600">
+
+_9.4 – Gerekçe boşken İptali Onayla pasif_
+
+<img src="assets/kabul/h9-5-hoca-iptal.png" alt="9.5 – Onaylı randevu gerekçeyle iptal edildi" width="600">
+
+_9.5 – Onaylı randevu gerekçeyle iptal edildi_
+
+<img src="assets/kabul/h9-6-ogrenci-gorunum.png" alt="9.3 / 9.5 – Öğrenci tarafı: 21 Aralık dilimleri geri geldi, 28 Aralık iptali gerekçesiyle görünüyor" width="600">
+
+_9.3 / 9.5 – Öğrenci tarafı: 21 Aralık dilimleri geri geldi, 28 Aralık iptali gerekçesiyle görünüyor_
+
+**Sonuç:** H9'un bütün kabul ölçütleri sağlanıyor.
