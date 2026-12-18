@@ -1,17 +1,17 @@
 # Kalite ve Güvenlik
 
-Sprint 2 hedefi: "güvenlik ve kalite ölçümleri yapılır". Ölçümler 24.11.2026 tarihli `main` + H9 üzerinden alındı.
+Sprint 2 hedefi: "güvenlik ve kalite ölçümleri yapılır". Ölçümler 18.12.2026 tarihli `main` + H9 üzerinden alındı.
 Yeniden ölçmek için: `npm run coverage` ve `npm audit`.
 
 ## Ölçümler
 
 | Ölçüm | Sonuç |
 | --- | --- |
-| Otomatik test (server, `node:test`) | **95 test, 95 geçti** (11 dosya) |
-| Satır kapsamı | **%98,9** |
-| Dal (branch) kapsamı | **%95,6** |
-| Fonksiyon kapsamı | **%98,5** |
-| `npm audit` | **0 açık** |
+| Otomatik test (server, `node:test`) | **97 test, 97 geçti** (12 dosya) |
+| Satır kapsamı | **%99,0** |
+| Dal (branch) kapsamı | **%95,8** |
+| Fonksiyon kapsamı | **%98,6** |
+| `npm audit` | **0 açık** (18.12.2026'da `vite` için çıkan kritik uyarı GHSA-p4f5-76q4-ffq7 sürüm güncellemesiyle kapatıldı) |
 | Saat dilimi bağımsızlığı | Testler `TZ=UTC`, `Pacific/Auckland`, `America/Los_Angeles` ile de geçiyor |
 | CI | Her PR'da lint + build (client) ve test (server) — `.github/workflows/ci.yml` |
 
@@ -32,6 +32,7 @@ Kapsanmayan satırlar çoğunlukla savunma amaçlı kollardır (aynı anda gelen
 | Gizli not | Görüşme notu yalnız öğretim üyesinin yanıtında yer alır | `routes/appointments.js` |
 | Tarayıcı saldırıları | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`; `X-Powered-By` kapalı; JSON gövdesi 20 KB ile sınırlı | `app.js` |
 | İmza anahtarı | `NODE_ENV=production` iken `JWT_SECRET` zorunlu | `config.js` |
+| Bilinen demo parolası | `NODE_ENV=production` iken örnek öğretim üyesi hesapları eklenmez (yalnız `SEED_DEMO=true` ile) | `config.js`, `db.js` |
 | Kişisel veri (KVKK) | Gerçek kişi verisi yok; örnek hesaplar uydurmadır | `seed.js` |
 
 ## Bilinen sınırlar (demo kapsamı dışında)
