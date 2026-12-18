@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ofis Saati Randevu Sistemi — Proje Raporu</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #161b26;
+    --ink-2: #39404e;
+    --muted: #697184;
+    --rule: #d8dbe2;
+    --hair: #e8eaee;
+    --tint: #f5f6f8;
+    --accent: #3730a3;
+    --s1: #257de0; /* Mert */
+    --s2: #f47230; /* Yusuf */
+    --s3: #00b894; /* Tuba */
+    --serif: Charter, "Bitstream Charter", Georgia, serif;
+    --sans: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: Menlo, "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); }
+  body { font-family: var(--serif); font-size: 10.2pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .page { width: 210mm; height: 297mm; padding: 18mm 19mm 20mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .runhead { position: absolute; top: 9mm; left: 19mm; right: 19mm; display: flex; justify-content: space-between;
+    font-family: var(--sans); font-size: 7.5pt; color: var(--muted); letter-spacing: .02em; }
+  .folio { position: absolute; bottom: 10mm; left: 19mm; right: 19mm; display: flex; justify-content: space-between;
+    font-family: var(--sans); font-size: 7.5pt; color: var(--muted); border-top: .5pt solid var(--rule); padding-top: 2.2mm; }
+
+  h1, h2, h3, h4 { font-family: var(--sans); color: var(--ink); margin: 0; font-weight: 600; letter-spacing: -.005em; }
+  h1.sec { font-size: 19pt; line-height: 1.15; margin: 2mm 0 1mm; }
+  h1.sec .n { color: var(--accent); margin-right: 3mm; }
+  .en { font-family: var(--sans); font-size: 9pt; color: var(--muted); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+  .sec-head { border-bottom: .75pt solid var(--ink); padding-bottom: 3mm; margin-bottom: 5mm; }
+  h2 { font-size: 12pt; margin: 5mm 0 2mm; }
+  h2 .n { color: var(--accent); margin-right: 2mm; }
+  h2 i, h3 i { font-weight: 500; color: var(--muted); font-size: .85em; }
+  h3 { font-size: 10.2pt; margin: 3.5mm 0 1.2mm; }
+  p { margin: 0 0 2.4mm; text-align: justify; hyphens: auto; }
+  em.t { font-style: italic; color: var(--ink-2); }
+  code { font-family: var(--mono); font-size: 8.2pt; background: var(--tint); padding: .2mm 1mm; border-radius: 1mm; }
+  pre { font-family: var(--mono); font-size: 7.9pt; line-height: 1.45; background: var(--tint); border-left: 1.5pt solid var(--accent);
+    padding: 2.5mm 3.5mm; margin: 2mm 0 3mm; white-space: pre-wrap; }
+  pre.tree { white-space: pre; font-size: 7.1pt; }
+  ul, ol { margin: 0 0 2.6mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .small { font-size: 8.8pt; }
+  .muted { color: var(--muted); }
+  .lead { font-size: 11pt; line-height: 1.55; color: var(--ink-2); }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 8.2pt; line-height: 1.38; margin: 1.5mm 0 3.5mm; }
+  th { text-align: left; font-weight: 600; border-bottom: .9pt solid var(--ink); padding: 1.4mm 2mm 1.4mm 0; vertical-align: bottom; }
+  td { border-bottom: .4pt solid var(--hair); padding: 1.35mm 2mm 1.35mm 0; vertical-align: top; }
+  tr:last-child td { border-bottom: .9pt solid var(--ink); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td code { font-size: 7.6pt; padding: 0 .8mm; }
+  .tag { display: inline-block; font-size: 7pt; font-weight: 600; letter-spacing: .03em; padding: .2mm 1.4mm; border-radius: .8mm; border: .5pt solid var(--rule); color: var(--ink-2); }
+  .tag.z { border-color: var(--ink); color: var(--ink); }
+
+  figure { margin: 2mm 0 3.5mm; }
+  figure img { display: block; width: 100%; border: .5pt solid var(--rule); border-radius: 1.2mm; }
+  figcaption { font-family: var(--sans); font-size: 7.8pt; color: var(--muted); margin-top: 1.4mm; line-height: 1.35; }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .grid-7-5 { display: grid; grid-template-columns: 7fr 5fr; gap: 6mm; }
+  .note { border-left: 1.5pt solid var(--accent); background: var(--tint); padding: 2.5mm 3.5mm; margin: 2mm 0 3mm; font-size: 9.2pt; }
+  .note b { font-family: var(--sans); font-size: 8.4pt; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: .9pt solid var(--ink); border-bottom: .4pt solid var(--rule); margin: 2mm 0 4mm; }
+  .kpi { padding: 2.6mm 2mm 2.6mm 0; }
+  .kpi + .kpi { border-left: .4pt solid var(--hair); padding-left: 3mm; }
+  .kpi .v { font-family: var(--sans); font-size: 17pt; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-family: var(--sans); font-size: 7.6pt; color: var(--muted); margin-top: .8mm; line-height: 1.3; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 7mm; margin-bottom: 1.8mm; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 4.6mm; height: 4.6mm; border-radius: 50%;
+    border: .7pt solid var(--accent); color: var(--accent); font-family: var(--sans); font-size: 7pt; font-weight: 600; text-align: center; line-height: 4.4mm; }
+  svg text { font-family: var(--sans); }
+  .person { border-top: .9pt solid var(--ink); padding-top: 2.5mm; margin-bottom: 4mm; }
+  .person h3 { margin: 0 0 .6mm; font-size: 11pt; display: flex; align-items: center; gap: 2.2mm; }
+  .person .dot { width: 2.6mm; height: 2.6mm; border-radius: 50%; display: inline-block; }
+  .person .role { font-family: var(--sans); font-size: 8pt; color: var(--muted); margin-bottom: 1.8mm; }
+  .person ul { font-size: 9.2pt; margin-bottom: 1mm; }
+
+  /* Cover */
+  .cover { padding: 26mm 22mm 22mm; display: flex; flex-direction: column; }
+  .cover .uni { font-family: var(--sans); font-size: 10pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); line-height: 1.6; }
+  .cover .course { font-family: var(--sans); font-size: 10pt; color: var(--muted); margin-top: 1mm; }
+  .cover .rule { height: .9pt; background: var(--ink); margin: 24mm 0 8mm; }
+  .cover .kind { font-family: var(--sans); font-size: 9pt; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .cover h1 { font-family: var(--serif); font-weight: 400; font-size: 34pt; line-height: 1.1; margin: 4mm 0 3mm; letter-spacing: -.01em; }
+  .cover .sub { font-family: var(--serif); font-style: italic; font-size: 14pt; color: var(--ink-2); }
+  .cover .shot { margin-top: 10mm; }
+  .cover .shot img { width: 100%; border: .5pt solid var(--rule); border-radius: 1.5mm; display: block; }
+  .cover .team { margin-top: auto; padding-top: 8mm; }
+  .cover table { font-size: 9pt; }
+  .cover .meta { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 8.5pt; color: var(--muted); margin-top: 3mm; }
+
+  .toc { font-family: var(--sans); font-size: 9.4pt; }
+  .toc .row { display: flex; align-items: baseline; gap: 2mm; padding: 1.25mm 0; border-bottom: .4pt solid var(--hair); }
+  .toc .row .t { flex: 1; }
+  .toc .row .t i, h2 i, h3 i { color: var(--muted); font-style: normal; font-size: 8.2pt; margin-left: 1.5mm; }
+  .toc .row .p { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .toc .row .k { width: 8mm; color: var(--accent); font-weight: 600; }
+  .toc .sub .k { visibility: hidden; }
+  .toc .sub .t { padding-left: 4mm; color: var(--ink-2); font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<!-- ===================================================== 1 · KAPAK -->
+<section class="page cover">
+  <div class="uni">İstanbul Medeniyet Üniversitesi<br>Mühendislik ve Doğa Bilimleri Fakültesi · Bilgisayar Mühendisliği</div>
+  <div class="course">BIL403 Yazılım Mühendisliği <span class="muted">(Software Engineering)</span> · Dönem Projesi</div>
+  <div class="rule"></div>
+  <div class="kind">Proje Raporu · <span lang="en">Final Report</span></div>
+  <h1>Ofis Saati<br>Randevu Sistemi</h1>
+  <div class="sub">Office Hours Appointment System</div>
+  <div class="shot"><img src="img/cover.png" alt="Uygulamanın giriş ekranı"></div>
+  <div class="team">
+    <table>
+      <tr><th>Grup 09</th><th>Öğrenci no</th><th>Scrum rolü <span class="muted">(role)</span></th><th>Alan</th></tr>
+      <tr><td>Tuba Hatun Aydın</td><td>22120205054</td><td>Ürün sahibi <span class="muted">(Product Owner)</span></td><td>Gereksinimler, kabul testleri, belgeler</td></tr>
+      <tr><td>Mert Eldemir</td><td>25120205086</td><td>Scrum Master</td><td>Backend, mimari, CI, sprint notları</td></tr>
+      <tr><td>Yusuf Alp Aydın</td><td>25120205091</td><td>Geliştirici <span class="muted">(Developer)</span></td><td>Frontend, ekranlar</td></tr>
+    </table>
+    <div class="meta"><span>Aralık 2026</span><span>github.com/merteldem1r/BIL403-Grup09</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== 2 · ÖZET + İÇİNDEKİLER -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec">Özet</h1><div class="en" lang="en">Abstract</div></div>
+  <p class="lead">Bu rapor, BIL403 Yazılım Mühendisliği dersi kapsamında üç kişilik bir ekiple, Scrum yöntemiyle iki sprintte geliştirilen <b>Ofis Saati Randevu Sistemi</b>'ni anlatır. Öğretim üyeleri haftalık ofis saatlerini tanımlar; sistem bu aralıkları 15 dakikalık dilimlere <em class="t">(time slots)</em> böler. Öğrenciler önümüzdeki iki haftadaki boş dilimlerden konu yazarak randevu talep eder; öğretim üyesi talebi onaylar ya da gerekçesiyle reddeder.</p>
+  <p>Uygulama React 19 + Vite ön yüzü <em class="t">(frontend)</em>, Express 5 + SQLite arka yüzü <em class="t">(backend)</em> ve aralarındaki yazılı bir API sözleşmesiyle <em class="t">(API contract)</em> kuruldu. Gereksinimler dokuz kullanıcı hikâyesi <em class="t">(user story)</em> olarak GitHub Issues'ta yazıldı; her hikâyenin kabul ölçütleri <em class="t">(acceptance criteria)</em> hem otomatik testlerle hem de ürün sahibinin elle yaptığı kabul testleriyle doğrulandı. Sonuçta 97 otomatik testin tamamı geçmekte, satır kapsamı %99,0'dır ve 41 kabul ölçütünün 41'i karşılanmıştır.</p>
+
+  <h2 style="margin-top:8mm">İçindekiler <i>· Contents</i></h2>
+  <div class="toc">
+    <div class="row"><span class="k">1</span><span class="t">Giriş <i>Introduction</i></span><span class="p">3</span></div>
+    <div class="row"><span class="k">2</span><span class="t">Gereksinimler <i>Requirements</i></span><span class="p">4</span></div>
+    <div class="row"><span class="k">3</span><span class="t">Sistem nasıl çalışır <i>How it works</i></span><span class="p">5</span></div>
+    <div class="row sub"><span class="k"></span><span class="t">3.1 Öğrenci akışı · 3.2 Öğretim üyesi akışı · 3.3 İş kuralları ve randevu yaşam döngüsü</span><span class="p">5–7</span></div>
+    <div class="row"><span class="k">4</span><span class="t">Arayüzden görünümler <i>Screens</i></span><span class="p">8</span></div>
+    <div class="row"><span class="k">5</span><span class="t">Teknik tasarım <i>Technical design</i></span><span class="p">10</span></div>
+    <div class="row sub"><span class="k"></span><span class="t">5.1 Mimari · 5.2 Veri modeli · 5.3 API · 5.4 Frontend</span><span class="p">10–13</span></div>
+    <div class="row"><span class="k">6</span><span class="t">Güvenlik ve kalite <i>Security &amp; quality</i></span><span class="p">14</span></div>
+    <div class="row"><span class="k">7</span><span class="t">Ekip çalışması ve süreç <i>Teamwork &amp; process</i></span><span class="p">15</span></div>
+    <div class="row"><span class="k">8</span><span class="t">Ekip üyelerinin katkıları <i>Contributions</i></span><span class="p">17</span></div>
+    <div class="row"><span class="k">9</span><span class="t">Kabul testleri <i>Acceptance testing</i></span><span class="p">18</span></div>
+    <div class="row"><span class="k">10</span><span class="t">Karşılaşılan sorunlar ve kararlar <i>Challenges &amp; decisions</i></span><span class="p">19</span></div>
+    <div class="row"><span class="k">11</span><span class="t">Sonuç <i>Conclusion</i> · Ek: kurulum <i>Appendix</i></span><span class="p">20</span></div>
+  </div>
+
+  <div class="note" style="margin-top:7mm"><b>Yazım notu · Note on terms.</b> Rapor Türkçe yazılmıştır. Yazılım mühendisliğinde yaygın kullanılan İngilizce terimler ilk geçtikleri yerde parantez içinde ve italik olarak verilmiştir, ör. <em class="t">kabul ölçütü (acceptance criteria)</em>. Kod tanımlayıcıları, endpoint'ler ve dosya adları <code>bu biçimde</code> gösterilmiştir.</div>
+  <div class="folio"><span>Özet · İçindekiler</span><span>2 / 20</span></div>
+</section>
+
+<!-- ===================================================== 3 · GİRİŞ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">1</span>Giriş</h1><div class="en" lang="en">Introduction</div></div>
+
+  <h2><span class="n">1.1</span>Problem <i>· Problem statement</i></h2>
+  <p>Üniversitelerde ofis saatleri çoğunlukla kapıya asılan bir kâğıtla ya da ders sayfasındaki bir satırla duyurulur. Öğrenci, öğretim üyesinin o saatte gerçekten müsait olup olmadığını bilmeden gelir; aynı anda birkaç öğrenci kapıda sıra bekler, öğretim üyesi ise kimin hangi konuyla geleceğini önceden bilmez. İzin, toplantı ya da konferans gibi değişiklikler öğrencilere zamanında ulaşmaz ve öğrenciler boşuna gelir.</p>
+
+  <h2><span class="n">1.2</span>Amaç <i>· Goal</i></h2>
+  <p>Projenin amacı, ofis saatlerini <b>planlanabilir ve kayıtlı</b> hâle getiren bir web uygulaması geliştirmektir:</p>
+  <ul>
+    <li>Öğretim üyesi müsait olduğu haftalık aralıkları bir kez tanımlar; sistem bunları 15 dakikalık görüşme dilimlerine böler.</li>
+    <li>Öğrenci önümüzdeki iki haftanın boş dilimlerini görür ve <b>konusunu yazarak</b> randevu talep eder.</li>
+    <li>Öğretim üyesi talepleri onaylar ya da gerekçesiyle reddeder, izinli günlerini kapatır ve görüşme sonrasında kendine not düşer.</li>
+    <li>İki taraf da yaklaşan ve geçmiş randevularını tek ekranda takip eder.</li>
+  </ul>
+
+  <h2><span class="n">1.3</span>Kullanıcı rolleri <i>· User roles</i></h2>
+  <table>
+    <tr><th style="width:22%">Rol</th><th>Ne yapar</th><th style="width:30%">Hesap nasıl açılır</th></tr>
+    <tr><td><b>Öğrenci</b> <span class="muted">(student)</span></td><td>Öğretim üyesi seçer, boş dilimleri görür, konu yazarak randevu alır, randevusunu iptal eder, durumunu ve ret/iptal gerekçesini görür.</td><td>Kayıt formundan, e-posta ve parolayla.</td></tr>
+    <tr><td><b>Öğretim üyesi</b> <span class="muted">(teacher)</span></td><td>Ofis saati tanımlar/siler, talepleri onaylar/reddeder, onaylı randevuyu gerekçeyle iptal eder, gün kapatır/açar, görüşme notu ekler.</td><td>Kayıt formundan <b>açılamaz</b>; sistem yöneticisi tarafından tanımlanır (demoda örnek hesaplar).</td></tr>
+  </table>
+
+  <h2><span class="n">1.4</span>Kapsam <i>· Scope</i></h2>
+  <div class="grid2">
+    <div>
+      <h3>Kapsam içinde <i>(in scope)</i></h3>
+      <ul class="small">
+        <li>Kayıt, giriş, oturumun korunması</li>
+        <li>Ofis saati tanımlama, 15 dk dilimler, 2 haftalık görünüm</li>
+        <li>Randevu alma, onay/ret, iptal, listeleme</li>
+        <li>İzinli gün kapatma ve yeniden açma, görüşme notu</li>
+        <li>Açık/koyu tema, mobil uyumlu arayüz</li>
+        <li>Güvenlik önlemleri, otomatik testler, CI</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kapsam dışında <i>(out of scope)</i></h3>
+      <ul class="small">
+        <li>E-posta/SMS bildirimleri</li>
+        <li>Üniversite kimlik sistemiyle tek oturum açma <em class="t">(SSO)</em></li>
+        <li>Öğretim üyesi hesabı yönetim paneli</li>
+        <li>Canlı (internete açık) sunucuya kurulum, HTTPS, yedekleme</li>
+      </ul>
+      <p class="small muted">Bu maddeler bilinçli olarak dışarıda bırakıldı; bkz. Bölüm 11 "Gelecek çalışmalar".</p>
+    </div>
+  </div>
+
+  <h2><span class="n">1.5</span>Yöntem <i>· Approach</i></h2>
+  <p>Proje Scrum ile iki sprintte yürütüldü. Gereksinimler ürün sahibi tarafından kullanıcı hikâyesi biçiminde GitHub Issues'a yazıldı, sprintler GitHub Milestones ile, iş akışı GitHub Projects panosuyla izlendi. Her değişiklik bir dal <em class="t">(branch)</em> ve çekme isteği <em class="t">(pull request, PR)</em> ile geldi; sürekli entegrasyon <em class="t">(CI)</em> her PR'da lint, test ve derlemeyi çalıştırdı. Ayrıntılar Bölüm 7'dedir.</p>
+  <div class="folio"><span>1 · Giriş</span><span>3 / 20</span></div>
+</section>
+
+<!-- ===================================================== 4 · GEREKSİNİMLER -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">2</span>Gereksinimler</h1><div class="en" lang="en">Requirements</div></div>
+  <p>Gereksinimler, ürün sahibi tarafından "<i>Bir &lt;rol&gt; olarak &lt;istek&gt; istiyorum; böylece &lt;fayda&gt;</i>" kalıbında dokuz kullanıcı hikâyesi olarak yazıldı. Her hikâyenin gövdesinde ölçülebilir kabul ölçütleri vardır ve bir hikâye ancak bu ölçütlerin hepsi çalışan uygulamada geçtiğinde "Bitti" sayılır. Öncelikler GitHub etiketleriyle verildi: <span class="tag z">Zorunlu</span> <em class="t">(must have)</em>, <span class="tag">Önemli</span> <em class="t">(should have)</em>.</p>
+
+  <table>
+    <tr><th style="width:5%">No</th><th style="width:21%">Hikâye</th><th>Kullanıcı hikâyesi <span class="muted">(user story)</span></th><th style="width:10%">Öncelik</th><th style="width:8%">Sprint</th><th class="num" style="width:8%">Ölçüt</th></tr>
+    <tr><td>H1</td><td><b>Kayıt ve giriş</b><br><span class="muted">#1</span></td><td>Bir öğrenci olarak e-posta ve parolamla kayıt olup giriş yapmak istiyorum; böylece randevularımı yalnız ben görürüm.</td><td><span class="tag z">Zorunlu</span></td><td>1</td><td class="num">6</td></tr>
+    <tr><td>H2</td><td><b>Ofis saati tanımlama</b><br><span class="muted">#2</span></td><td>Bir öğretim üyesi olarak haftalık ofis saatlerimi tanımlamak istiyorum; böylece öğrenciler ne zaman gelebileceklerini bilir.</td><td><span class="tag z">Zorunlu</span></td><td>1</td><td class="num">4</td></tr>
+    <tr><td>H3</td><td><b>Randevu alma</b><br><span class="muted">#3</span></td><td>Bir öğrenci olarak bir öğretim üyesinin boş dilimini konu yazarak almak istiyorum; böylece kapıda sıra beklemem.</td><td><span class="tag z">Zorunlu</span></td><td>1</td><td class="num">5</td></tr>
+    <tr><td>H4</td><td><b>Onaylama ve reddetme</b><br><span class="muted">#4</span></td><td>Bir öğretim üyesi olarak gelen randevuları onaylamak ya da reddetmek istiyorum; böylece kiminle hangi konuda görüşeceğimi önceden bilirim.</td><td><span class="tag z">Zorunlu</span></td><td>2</td><td class="num">5</td></tr>
+    <tr><td>H5</td><td><b>Randevu iptali</b><br><span class="muted">#5</span></td><td>Bir öğrenci olarak randevumu iptal etmek istiyorum; böylece gelemeyeceğim dilimi başka bir öğrenci alabilir.</td><td><span class="tag z">Zorunlu</span></td><td>2</td><td class="num">2</td></tr>
+    <tr><td>H6</td><td><b>Randevu listesi</b><br><span class="muted">#6</span></td><td>Bir kullanıcı olarak yaklaşan ve geçmiş randevularımı görmek istiyorum; böylece hangi görüşmenin ne zaman olduğunu takip ederim.</td><td><span class="tag z">Zorunlu</span></td><td>2</td><td class="num">3</td></tr>
+    <tr><td>H7</td><td><b>İzinli günü kapatma</b><br><span class="muted">#7</span></td><td>Bir öğretim üyesi olarak izinli olduğum günü kapatmak istiyorum; böylece öğrenciler o gün boşuna gelmez.</td><td><span class="tag">Önemli</span></td><td>2</td><td class="num">3</td></tr>
+    <tr><td>H8</td><td><b>Görüşme notu</b><br><span class="muted">#8</span></td><td>Bir öğretim üyesi olarak görüşmeden sonra kısa bir not eklemek istiyorum; böylece öğrenci bir daha geldiğinde neyi konuştuğumuzu hatırlarım.</td><td><span class="tag">Önemli</span></td><td>2</td><td class="num">8</td></tr>
+    <tr><td>H9</td><td><b>Eksik işlevler, güvenlik, teslim</b><br><span class="muted">#21</span></td><td>Bir öğretim üyesi olarak hatalarımı geri alabilmek (aralık silme, günü açma, onaylı randevuyu iptal), bir ekip olarak da uygulamayı güvenli ve çalıştırılabilir teslim etmek istiyoruz.</td><td><span class="tag z">Zorunlu</span></td><td>2</td><td class="num">5</td></tr>
+  </table>
+  <p class="small muted">"Ölçüt" sütunu, ürün sahibinin kabul testinde elle denediği kabul ölçütü sayısıdır (toplam 41). H9'un güvenlik ve teslim maddeleri ayrıca otomatik testlerle ve <code>docs/QUALITY.md</code> ile doğrulanır.</p>
+
+  <h2><span class="n">2.1</span>İşlevsel olmayan gereksinimler <i>· Non-functional requirements</i></h2>
+  <table>
+    <tr><th style="width:24%">Konu</th><th>Gereksinim</th></tr>
+    <tr><td>Doğruluk</td><td>Aynı dilim iki öğrenciye verilemez; eşzamanlı <em class="t">(concurrent)</em> iki istekte bile yalnız biri başarılı olur.</td></tr>
+    <tr><td>Güvenlik</td><td>Parolalar düz metin saklanmaz; her kural sunucuda uygulanır; kullanıcı başkasının verisini göremez.</td></tr>
+    <tr><td>Gizlilik (KVKK)</td><td>Gerçek kişisel veri kullanılmaz; ekran görüntülerinde öğrenci bilgileri bulanıklaştırılır ya da uydurmadır.</td></tr>
+    <tr><td>Kullanılabilirlik</td><td>Türkçe arayüz, kullanıcıya gösterilebilir hata mesajları, açık/koyu tema, mobil uyum.</td></tr>
+    <tr><td>Taşınabilirlik</td><td>Tek komutla kurulum ve demo (<code>npm install</code>, <code>npm run build &amp;&amp; npm start</code>); harici veritabanı sunucusu gerekmez.</td></tr>
+  </table>
+  <div class="folio"><span>2 · Gereksinimler</span><span>4 / 20</span></div>
+</section>
+
+<!-- ===================================================== 5 · ÖĞRENCİ AKIŞI -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">3</span>Sistem nasıl çalışır</h1><div class="en" lang="en">How it works</div></div>
+  <h2><span class="n">3.1</span>Öğrenci akışı <i>· Student flow</i></h2>
+  <div class="grid-7-5">
+    <div>
+      <ol class="steps">
+        <li><b>Kayıt ve giriş.</b> Öğrenci ad, e-posta ve en az 8 karakterlik parolayla hesap açar. Sistem rolüne göre öğrenci paneline yönlendirir; sayfa yenilense de oturum korunur.</li>
+        <li><b>Öğretim üyesi seçimi.</b> "Randevu Al" kartında öğretim üyeleri listelenir.</li>
+        <li><b>Boş dilim seçimi.</b> Seçilen öğretim üyesinin önümüzdeki iki haftadaki <b>boş ve ileri tarihli</b> dilimleri tarihe göre gruplanmış olarak görünür. Dolu, geçmiş ya da kapatılmış günlere ait dilimler listede yer almaz.</li>
+        <li><b>Konu yazma ve talep.</b> Öğrenci görüşme konusunu (1–200 karakter, zorunlu) yazar ve talebi gönderir. Randevu <b>Beklemede</b> durumunda oluşur; dilim diğer öğrencilere artık görünmez.</li>
+        <li><b>Takip.</b> "Randevularım" kartında <b>Yaklaşan</b> ve <b>Geçmiş</b> sekmeleri vardır. Her randevunun durumu renkli bir rozetle, reddedilen ya da iptal edilen randevunun gerekçesi kartın içinde gösterilir.</li>
+        <li><b>İptal.</b> Görüşmeye 30 dakikadan fazla varsa öğrenci randevusunu iptal edebilir; dilim hemen yeniden boşalır.</li>
+      </ol>
+      <figure><img src="img/student-list.png" alt="Öğrencinin randevu listesi"><figcaption><b>Şekil 2.</b> Öğrencinin randevu listesi: reddedilen randevu gerekçesiyle, bekleyen randevu iptal düğmesiyle görünür.</figcaption></figure>
+    </div>
+    <div>
+      <figure style="margin-top:0"><img src="img/student-book.png" alt="Randevu alma kartı"><figcaption><b>Şekil 1.</b> Üç adımlı randevu alma: öğretim üyesi, boş dilim, konu. Alttaki özet, gönderilecek talebi gösterir.</figcaption></figure>
+    </div>
+  </div>
+  <div class="folio"><span>3 · Sistem nasıl çalışır</span><span>5 / 20</span></div>
+</section>
+
+<!-- ===================================================== 6 · ÖĞRETİM ÜYESİ AKIŞI -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">3.2</span>Öğretim üyesi akışı <i>· Teacher flow</i></h2>
+  <div class="grid-7-5">
+    <div>
+      <ol class="steps">
+        <li><b>Ofis saati tanımlama.</b> Gün (Pazartesi–Cuma), başlangıç ve bitiş saati seçilir. Form, aralığın kaç dilime bölüneceğini canlı gösterir. Bitiş başlangıçtan önceyse ya da aynı gün çakışan bir aralık varsa kayıt reddedilir.</li>
+        <li><b>Gelen talepler.</b> "Gelen Randevular" kartında öğrenci adı, tarih-saat ve konu görünür. Öğretim üyesi <b>Onayla</b> ya da gerekçe yazarak <b>Reddet</b> der; reddedilen dilim yeniden boşalır.</li>
+        <li><b>Onaylı randevuyu iptal.</b> Planı değişen öğretim üyesi onaylı bir randevuyu gerekçe yazarak iptal eder; öğrenci gerekçeyi kendi listesinde görür.</li>
+        <li><b>İzinli gün.</b> Tarih ve gerekçe girilerek gün kapatılır; o günün aktif randevuları gerekçesiyle iptal olur ve dilimler öğrencilerden gizlenir. Gün gerekirse yeniden açılır.</li>
+        <li><b>Görüşme notu.</b> Geçmiş ve onaylı randevulara yalnız öğretim üyesinin görebildiği kısa bir not eklenir.</li>
+        <li><b>Hata düzeltme.</b> Yanlış girilen aralık silinebilir; aralıkta yaklaşan randevu varsa sistem silmeyi engeller ve nedenini söyler.</li>
+      </ol>
+    </div>
+    <div>
+      <figure><img src="img/teacher-hours.png" alt="Ofis saati formu"><figcaption><b>Şekil 3.</b> Ofis saati tanımlama ve haftalık görünüm; her aralık 15 dakikalık dilimlere bölünmüş.</figcaption></figure>
+    </div>
+  </div>
+  <figure><img src="img/teacher-incoming.png" alt="Gelen randevular"><figcaption><b>Şekil 4.</b> Gelen randevular: bekleyen talepler için Onayla / Reddet, onaylılar için İptal Et. Düğmeler sunucunun döndürdüğü <code>canDecide</code> ve <code>canCancel</code> alanlarına göre görünür.</figcaption></figure>
+  <div class="folio"><span>3 · Sistem nasıl çalışır</span><span>6 / 20</span></div>
+</section>
+
+<!-- ===================================================== 7 · İŞ KURALLARI + YAŞAM DÖNGÜSÜ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">3.3</span>İş kuralları <i>· Business rules</i></h2>
+  <table>
+    <tr><th style="width:26%">Kural</th><th>Açıklama</th><th style="width:9%">Hikâye</th></tr>
+    <tr><td>15 dakikalık dilim</td><td>Ofis saati aralığı 15 dakikalık dilimlere bölünür (10:00–11:00 → 10:00, 10:15, 10:30, 10:45). Dilimler veritabanında saklanmaz, her istekte aralıklardan hesaplanır.</td><td>H2</td></tr>
+    <tr><td>İki haftalık pencere</td><td>Öğrenci yalnız bugünden itibaren 14 gün içindeki, başlamamış dilimleri görür. Tüm zaman hesapları <code>Europe/Istanbul</code> saatine göredir.</td><td>H2, H3</td></tr>
+    <tr><td>Çift rezervasyon yok</td><td>Bir dilimde aynı anda yalnız bir aktif (Beklemede/Onaylandı) randevu olabilir. Bu kuralı veritabanındaki kısmi benzersiz indeks garanti eder.</td><td>H3</td></tr>
+    <tr><td>Karar yalnız gelecekte</td><td>Onay/ret yalnız Beklemede ve başlamamış randevuda yapılır; ret gerekçesi 1–200 karakter.</td><td>H4</td></tr>
+    <tr><td>30 dakika kuralı</td><td>Öğrenci, başlangıca 30 dakikadan fazla varsa iptal edebilir; aksi durumda sunucu <code>409</code> döner.</td><td>H5</td></tr>
+    <tr><td>Kapalı gün</td><td>Kapatılan güne randevu alınamaz; o günün başlamamış aktif randevuları tek işlemde <em class="t">(transaction)</em> gerekçeyle iptal edilir. Yeniden açılınca dilimler döner, iptaller geri gelmez.</td><td>H7, H9</td></tr>
+    <tr><td>Not gizliliği</td><td>Görüşme notu yalnız geçmiş ve onaylı randevuya eklenir ve yalnız öğretim üyesinin yanıtında bulunur; öğrenciye hiç gönderilmez.</td><td>H8</td></tr>
+    <tr><td>Güvenli silme</td><td>Yaklaşan aktif randevusu olan ofis saati aralığı silinemez (<code>409</code>); randevular sessizce kaybolmaz.</td><td>H9</td></tr>
+  </table>
+
+  <h2><span class="n">3.4</span>Randevu yaşam döngüsü <i>· Appointment lifecycle</i></h2>
+  <p>Bir randevu dört durumdan birindedir. Durum geçişleri sunucuda koşullu bir <code>UPDATE ... WHERE status = ...</code> ile yapılır; böylece aynı anda gelen iki işlemden (ör. öğretim üyesinin onayı ile öğrencinin iptali) yalnız biri geçerli olur.</p>
+  <figure>
+    <svg viewBox="0 0 680 232" width="100%" role="img" aria-label="Randevu durum diyagramı">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#39404e"/></marker></defs>
+      <g fill="none" stroke="#39404e" stroke-width="1.2">
+        <line x1="30" y1="116" x2="83" y2="116" marker-end="url(#ar)"/>
+        <path d="M215,104 H290 V38 H418" marker-end="url(#ar)"/>
+        <line x1="215" y1="116" x2="418" y2="116" marker-end="url(#ar)"/>
+        <path d="M215,128 H290 V194 H418" marker-end="url(#ar)"/>
+        <line x1="490" y1="61" x2="490" y2="91" marker-end="url(#ar)"/>
+      </g>
+      <circle cx="22" cy="116" r="7" fill="#161b26"/>
+      <text x="56" y="108" font-size="9.5" text-anchor="middle" fill="#697184">talep</text>
+      <rect x="85" y="93" width="130" height="46" rx="6" fill="#fff" stroke="#161b26" stroke-width="1.2"/>
+      <text x="150" y="114" font-size="12" font-weight="600" text-anchor="middle" fill="#161b26">Beklemede</text>
+      <text x="150" y="129" font-size="9" text-anchor="middle" fill="#697184">pending</text>
+      <rect x="420" y="15" width="140" height="46" rx="6" fill="#fff" stroke="#161b26" stroke-width="1.2"/>
+      <text x="490" y="36" font-size="12" font-weight="600" text-anchor="middle" fill="#161b26">Onaylandı</text>
+      <text x="490" y="51" font-size="9" text-anchor="middle" fill="#697184">approved</text>
+      <rect x="420" y="93" width="140" height="46" rx="6" fill="#fff" stroke="#161b26" stroke-width="1.2"/>
+      <text x="490" y="114" font-size="12" font-weight="600" text-anchor="middle" fill="#161b26">İptal edildi</text>
+      <text x="490" y="129" font-size="9" text-anchor="middle" fill="#697184">cancelled · gerekçe saklanır</text>
+      <rect x="420" y="171" width="140" height="46" rx="6" fill="#fff" stroke="#161b26" stroke-width="1.2"/>
+      <text x="490" y="192" font-size="12" font-weight="600" text-anchor="middle" fill="#161b26">Reddedildi</text>
+      <text x="490" y="207" font-size="9" text-anchor="middle" fill="#697184">rejected · gerekçe zorunlu</text>
+      <text x="298" y="31" font-size="9.5" fill="#39404e">onayla (öğretim üyesi)</text>
+      <text x="298" y="131" font-size="9.5" fill="#39404e">öğrenci (&gt; 30 dk)</text><text x="298" y="143" font-size="9.5" fill="#39404e">gün kapatma</text>
+      <text x="298" y="188" font-size="9.5" fill="#39404e">reddet + gerekçe</text>
+      <text x="498" y="74" font-size="9" fill="#39404e">öğrenci (&gt; 30 dk) · gün kapatma</text>
+      <text x="498" y="86" font-size="9" fill="#39404e">öğretim üyesi + gerekçe</text>
+      <text x="570" y="113" font-size="9" fill="#697184">dilim yeniden boş</text>
+      <text x="570" y="125" font-size="9" fill="#697184">(indeksin dışında)</text>
+      <text x="570" y="191" font-size="9" fill="#697184">dilim yeniden boş</text>
+      <text x="570" y="203" font-size="9" fill="#697184">(indeksin dışında)</text>
+    </svg>
+    <figcaption><b>Şekil 5.</b> Randevu durum diyagramı <em>(state diagram)</em>. Reddedilen ve iptal edilen randevular benzersiz indeksin dışında kaldığı için dilim kendiliğinden yeniden boş olur.</figcaption>
+  </figure>
+
+  <h2><span class="n">3.5</span>Kuralları kim uygular? <i>· Where rules live</i></h2>
+  <p>Tasarımın temel ilkesi: <b>her kural sunucuda uygulanır, arayüz kural hesaplamaz.</b> Sunucu her randevu nesnesinde <code>canDecide</code>, <code>canCancel</code>, <code>canAddNote</code> ve <code>isPast</code> alanlarını döndürür; arayüz düğmeleri yalnız bu alanlara bakarak gösterir. Böylece 30 dakika kuralı gibi zamana bağlı kurallar tek yerde yazılır, iki taraf hiçbir zaman ayrışmaz ve tarayıcıdan atlatılamaz. Sunucunun Türkçe hata mesajı (<code>{ "error": "..." }</code>) kullanıcıya olduğu gibi gösterilir.</p>
+  <div class="folio"><span>3 · Sistem nasıl çalışır</span><span>7 / 20</span></div>
+</section>
+
+<!-- ===================================================== 8 · GALERİ I -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">4</span>Arayüzden görünümler</h1><div class="en" lang="en">Screens</div></div>
+  <p>Aşağıdaki ekran görüntüleri, uygulamanın <code>npm run build &amp;&amp; npm start</code> ile tek sunucuda çalışan sürümünden, uydurma demo verisiyle alınmıştır. Arayüz işletim sisteminin tema tercihini <em class="t">(prefers-color-scheme)</em> izler.</p>
+  <figure><img src="img/login-light.png" alt="Giriş ekranı açık tema"><figcaption><b>Şekil 6.</b> Giriş ve kayıt ekranı (açık tema). Kayıt sekmesi yalnız öğrenci hesabı açar; öğretim üyesi seçeneği yoktur.</figcaption></figure>
+  <figure><img src="img/teacher-dark.png" alt="Öğretim üyesi paneli koyu tema"><figcaption><b>Şekil 7.</b> Öğretim üyesi paneli (koyu tema): özet sayılar, ofis saati formu ve haftalık ofis saatleri.</figcaption></figure>
+  <div class="folio"><span>4 · Arayüzden görünümler</span><span>8 / 20</span></div>
+</section>
+
+<!-- ===================================================== 9 · GALERİ II -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <figure style="margin-top:0"><img src="img/teacher-reject.png" alt="Ret gerekçesi"><figcaption><b>Şekil 8.</b> Reddetme: gerekçe zorunludur (1–200 karakter) ve öğrencinin listesinde görünür.</figcaption></figure>
+  <figure><img src="img/teacher-note.png" alt="Görüşme notu"><figcaption><b>Şekil 9.</b> Geçmiş sekmesi: onaylı ve geçmiş randevuya görüşme notu eklenir; not yalnız öğretim üyesine görünür.</figcaption></figure>
+  <div class="grid3">
+    <figure><img src="img/m-login.png" alt="Mobil giriş"><figcaption><b>Şekil 10.</b> Mobil (390 px), giriş.</figcaption></figure>
+    <figure><img src="img/m-student.png" alt="Mobil öğrenci"><figcaption><b>Şekil 11.</b> Mobil, öğrenci paneli.</figcaption></figure>
+    <figure><img src="img/m-teacher.png" alt="Mobil izinli gün"><figcaption><b>Şekil 12.</b> Mobil, izinli gün kapatma (koyu tema); kapatılan gün "Yeniden Aç" ile açılır.</figcaption></figure>
+  </div>
+  <div class="folio"><span>4 · Arayüzden görünümler</span><span>9 / 20</span></div>
+</section>
+
+<!-- ===================================================== 10 · MİMARİ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">5</span>Teknik tasarım</h1><div class="en" lang="en">Technical design</div></div>
+  <h2><span class="n">5.1</span>Mimari <i>· Architecture</i></h2>
+  <p>Uygulama klasik üç katmanlı bir istemci–sunucu <em class="t">(client–server)</em> yapısındadır: tarayıcıda çalışan tek sayfalık React uygulaması <em class="t">(SPA)</em>, JSON konuşan bir REST API ve dosya tabanlı bir SQLite veritabanı. Depo, npm çalışma alanlarıyla <em class="t">(npm workspaces)</em> iki pakete ayrılmıştır: <code>client/</code> ve <code>server/</code>.</p>
+  <figure>
+    <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Mimari diyagramı">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#39404e"/></marker></defs>
+      <text x="0" y="14" font-size="10" font-weight="600" fill="#3730a3">GELİŞTİRME · npm run dev</text>
+      <rect x="0" y="24" width="110" height="44" rx="5" fill="#fff" stroke="#161b26"/><text x="55" y="44" font-size="11" font-weight="600" text-anchor="middle">Tarayıcı</text><text x="55" y="58" font-size="8.5" text-anchor="middle" fill="#697184">React 19</text>
+      <rect x="160" y="24" width="130" height="44" rx="5" fill="#fff" stroke="#161b26"/><text x="225" y="44" font-size="11" font-weight="600" text-anchor="middle">Vite :5173</text><text x="225" y="58" font-size="8.5" text-anchor="middle" fill="#697184">HMR + /api proxy</text>
+      <rect x="340" y="24" width="140" height="44" rx="5" fill="#fff" stroke="#161b26"/><text x="410" y="44" font-size="11" font-weight="600" text-anchor="middle">Express :4000</text><text x="410" y="58" font-size="8.5" text-anchor="middle" fill="#697184">REST API, JWT</text>
+      <rect x="530" y="24" width="110" height="44" rx="5" fill="#f5f6f8" stroke="#161b26"/><text x="585" y="44" font-size="11" font-weight="600" text-anchor="middle">SQLite</text><text x="585" y="58" font-size="8.5" text-anchor="middle" fill="#697184">data/app.db</text>
+      <line x1="110" y1="46" x2="158" y2="46" stroke="#39404e" marker-end="url(#ar2)"/>
+      <line x1="290" y1="46" x2="338" y2="46" stroke="#39404e" marker-end="url(#ar2)"/><text x="314" y="40" font-size="8" text-anchor="middle" fill="#697184">/api</text>
+      <line x1="480" y1="46" x2="528" y2="46" stroke="#39404e" marker-end="url(#ar2)"/><text x="504" y="40" font-size="8" text-anchor="middle" fill="#697184">SQL</text>
+
+      <text x="0" y="104" font-size="10" font-weight="600" fill="#3730a3">DEMO / TESLİM · npm run build &amp;&amp; npm start</text>
+      <rect x="0" y="114" width="110" height="44" rx="5" fill="#fff" stroke="#161b26"/><text x="55" y="134" font-size="11" font-weight="600" text-anchor="middle">Tarayıcı</text><text x="55" y="148" font-size="8.5" text-anchor="middle" fill="#697184">localhost:4000</text>
+      <rect x="200" y="114" width="280" height="78" rx="5" fill="#fff" stroke="#161b26"/>
+      <text x="340" y="132" font-size="11" font-weight="600" text-anchor="middle">Express :4000 (tek sunucu)</text>
+      <rect x="214" y="142" width="122" height="40" rx="4" fill="#f5f6f8" stroke="#d8dbe2"/><text x="275" y="160" font-size="9.5" text-anchor="middle">/api/* → route'lar</text><text x="275" y="173" font-size="8" text-anchor="middle" fill="#697184">auth, randevu, ...</text>
+      <rect x="344" y="142" width="122" height="40" rx="4" fill="#f5f6f8" stroke="#d8dbe2"/><text x="405" y="160" font-size="9.5" text-anchor="middle">diğer yollar</text><text x="405" y="173" font-size="8" text-anchor="middle" fill="#697184">client/dist (React)</text>
+      <rect x="530" y="114" width="110" height="44" rx="5" fill="#f5f6f8" stroke="#161b26"/><text x="585" y="134" font-size="11" font-weight="600" text-anchor="middle">SQLite</text><text x="585" y="148" font-size="8.5" text-anchor="middle" fill="#697184">tek dosya</text>
+      <line x1="110" y1="136" x2="198" y2="136" stroke="#39404e" marker-end="url(#ar2)"/>
+      <line x1="480" y1="136" x2="528" y2="136" stroke="#39404e" marker-end="url(#ar2)"/>
+    </svg>
+    <figcaption><b>Şekil 13.</b> Geliştirme ve demo çalışma biçimleri. Geliştirmede Vite, <code>/api</code> isteklerini Express'e aktarır (CORS gerekmez); demoda Express derlenmiş arayüzü ve API'yi aynı adresten sunar.</figcaption>
+  </figure>
+
+  <h2><span class="n">5.2</span>Teknoloji seçimleri <i>· Technology stack</i></h2>
+  <table>
+    <tr><th style="width:17%">Katman</th><th style="width:25%">Teknoloji</th><th>Neden</th></tr>
+    <tr><td>Frontend</td><td>React 19, Vite 8</td><td>Bileşen tabanlı arayüz, hızlı geliştirme sunucusu; harici UI kütüphanesi ve font yok, ikonlar bağımlılıksız SVG.</td></tr>
+    <tr><td>Backend</td><td>Node.js 22, Express 5</td><td>Ekibin bildiği JavaScript'in iki tarafta da kullanılması; Express 5'te <code>async</code> hataların otomatik yakalanması.</td></tr>
+    <tr><td>Veritabanı</td><td>SQLite (better-sqlite3)</td><td>Kurulum gerektirmeyen tek dosya; senkron API ile basit kod; benzersiz indeks ve transaction desteği.</td></tr>
+    <tr><td>Kimlik doğrulama</td><td>bcrypt + JWT</td><td>Parola hash'leme; durumsuz <em class="t">(stateless)</em>, 7 gün geçerli token (<code>Authorization: Bearer</code>).</td></tr>
+    <tr><td>Test</td><td><code>node:test</code></td><td>Node'un yerleşik test çalıştırıcısı; ek bağımlılık yok, kapsam ölçümü dahil.</td></tr>
+    <tr><td>Kalite / CI</td><td>oxlint, GitHub Actions</td><td>Her PR'da client lint + build, server testleri.</td></tr>
+  </table>
+  <h3>Az bağımlılık ilkesi <i>(minimal dependencies)</i></h3>
+  <p>Çalışma zamanı bağımlılıkları bilinçli olarak az tutuldu: backend yalnız dört pakete (<code>express</code>, <code>better-sqlite3</code>, <code>bcryptjs</code>, <code>jsonwebtoken</code>), frontend ise yalnız <code>react</code> ve <code>react-dom</code>'a bağlıdır. Güvenlik başlıkları ve giriş sınırı gibi özellikler ek paket yerine birkaç satır kodla yazıldı. Az bağımlılık; daha küçük saldırı yüzeyi, daha kolay kurulum ve <code>npm audit</code> uyarılarının daha kolay izlenmesi demektir.</p>
+  <div class="folio"><span>5 · Teknik tasarım</span><span>10 / 20</span></div>
+</section>
+
+<!-- ===================================================== 11 · VERİ MODELİ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">5.3</span>Veri modeli <i>· Data model</i></h2>
+  <p>Veritabanı dört tablodan oluşur. Şema <code>server/src/schema.sql</code> dosyasındadır ve sunucu her açılışta <code>CREATE TABLE IF NOT EXISTS</code> ile çalıştırır. Dilimler bilinçli olarak tabloya yazılmaz: ofis saatinden her istekte üretilirler, böylece aralık silinince ya da gün kapatılınca temizlenecek eski dilim kalmaz.</p>
+  <figure>
+    <svg viewBox="0 -16 640 316" width="100%" role="img" aria-label="Varlık ilişki diyagramı">
+      <g font-size="9">
+        <rect x="0" y="10" width="170" height="122" rx="4" fill="#fff" stroke="#161b26"/>
+        <rect x="0" y="10" width="170" height="22" rx="4" fill="#161b26"/><text x="10" y="25" fill="#fff" font-size="10.5" font-weight="600">users</text>
+        <text x="10" y="47">id <tspan fill="#697184">PK</tspan></text><text x="10" y="61">name</text><text x="10" y="75">email <tspan fill="#697184">UNIQUE NOCASE</tspan></text>
+        <text x="10" y="89">password_hash <tspan fill="#697184">bcrypt</tspan></text><text x="10" y="103">role <tspan fill="#697184">student | teacher</tspan></text><text x="10" y="117">created_at</text>
+
+        <rect x="235" y="10" width="170" height="94" rx="4" fill="#fff" stroke="#161b26"/>
+        <rect x="235" y="10" width="170" height="22" rx="4" fill="#161b26"/><text x="245" y="25" fill="#fff" font-size="10.5" font-weight="600">office_hours</text>
+        <text x="245" y="47">id <tspan fill="#697184">PK</tspan></text><text x="245" y="61">teacher_id <tspan fill="#697184">FK → users</tspan></text><text x="245" y="75">day <tspan fill="#697184">1–5 (Pzt–Cum)</tspan></text><text x="245" y="89">start_time, end_time <tspan fill="#697184">HH:MM</tspan></text>
+
+        <rect x="470" y="10" width="170" height="94" rx="4" fill="#fff" stroke="#161b26"/>
+        <rect x="470" y="10" width="170" height="22" rx="4" fill="#161b26"/><text x="480" y="25" fill="#fff" font-size="10.5" font-weight="600">closed_days</text>
+        <text x="480" y="47">id <tspan fill="#697184">PK</tspan></text><text x="480" y="61">teacher_id <tspan fill="#697184">FK → users</tspan></text><text x="480" y="75">date, reason</text><text x="480" y="89"><tspan fill="#697184">UNIQUE(teacher_id, date)</tspan></text>
+
+        <rect x="235" y="150" width="230" height="150" rx="4" fill="#fff" stroke="#161b26"/>
+        <rect x="235" y="150" width="230" height="22" rx="4" fill="#161b26"/><text x="245" y="165" fill="#fff" font-size="10.5" font-weight="600">appointments</text>
+        <text x="245" y="187">id <tspan fill="#697184">PK</tspan></text><text x="245" y="201">student_id, teacher_id <tspan fill="#697184">FK → users</tspan></text>
+        <text x="245" y="215">date <tspan fill="#697184">YYYY-MM-DD</tspan>, start_time <tspan fill="#697184">HH:MM</tspan></text><text x="245" y="229">topic</text>
+        <text x="245" y="243">status <tspan fill="#697184">pending | approved | rejected | cancelled</tspan></text>
+        <text x="245" y="257">reject_reason, cancel_reason</text><text x="245" y="271">note <tspan fill="#697184">yalnız öğretim üyesine</tspan></text><text x="245" y="285">created_at</text>
+      </g>
+      <g stroke="#39404e" fill="none" stroke-width="1">
+        <path d="M170,60 L235,60"/><text x="190" y="54" font-size="8.5" fill="#697184" stroke="none">1 — n</text>
+        <path d="M85,10 V-8 H555 V10"/><text x="320" y="-11" font-size="8.5" fill="#697184" stroke="none" text-anchor="middle">1 — n</text>
+        <path d="M120,132 L120,225 L235,225"/><text x="128" y="218" font-size="8.5" fill="#697184" stroke="none">öğrenci 1 — n</text>
+        <path d="M60,132 L60,255 L235,255"/><text x="68" y="248" font-size="8.5" fill="#697184" stroke="none">öğretim üyesi 1 — n</text>
+      </g>
+    </svg>
+    <figcaption><b>Şekil 14.</b> Varlık–ilişki diyagramı <em>(ER diagram)</em>. Tüm tarih/saatler metin olarak, İstanbul yerel saatinde tutulur.</figcaption>
+  </figure>
+
+  <h3>Çift rezervasyonu veritabanı engeller <i>(double-booking prevention)</i></h3>
+  <p>"Aynı dilim iki kez verilemez" kuralı uygulama kodunda kontrol edilmekle kalmaz, veritabanında kısmi benzersiz indeksle <em class="t">(partial unique index)</em> de güvenceye alınır. Aynı milisaniyede gelen iki istekte bile ikincisi <code>SQLITE_CONSTRAINT_UNIQUE</code> hatası alır ve API bunu <code>409</code> olarak döndürür:</p>
+<pre>CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_slot
+  ON appointments (teacher_id, date, start_time)
+  WHERE status IN ('pending', 'approved');</pre>
+  <p>Reddedilen ya da iptal edilen randevu bu indeksin dışında kaldığı için, dilimi yeniden boşaltmak için ek bir işlem gerekmez. Durum geçişleri de aynı ilkeyle yazılmıştır: <code>UPDATE appointments SET status = 'approved' WHERE id = ? AND status = 'pending'</code> sorgusu etkilenen satır sayısı 0 dönerse işlem <code>409</code> ile reddedilir.</p>
+  <div class="folio"><span>5 · Teknik tasarım</span><span>11 / 20</span></div>
+</section>
+
+<!-- ===================================================== 12 · API -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">5.4</span>API <i>· REST API contract</i></h2>
+  <p>Frontend ile backend arasındaki anlaşma <code>docs/API.md</code> dosyasındadır ve "tek doğru kaynak" <em class="t">(single source of truth)</em> olarak kullanıldı: bir endpoint ya da alan değişirse belge aynı PR'da güncellenir. Sözleşme, backend yazılmadan önce kesinleştirildi; bu sayede frontend sahte veriyle <em class="t">(mock)</em> paralel ilerleyebildi.</p>
+  <table>
+    <tr><th style="width:9%">Metot</th><th style="width:31%">Endpoint</th><th style="width:15%">Yetki</th><th>Açıklama</th><th style="width:8%">Hikâye</th></tr>
+    <tr><td>POST</td><td><code>/api/auth/register</code></td><td>herkes</td><td>Öğrenci kaydı (rol her zaman <code>student</code>)</td><td>H1</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/login</code></td><td>herkes</td><td>Giriş; 15 dk'da 10 hatalı denemede <code>429</code></td><td>H1, H9</td></tr>
+    <tr><td>GET</td><td><code>/api/auth/me</code></td><td>giriş</td><td>Sayfa yenilenince oturumu geri yükleme</td><td>H1</td></tr>
+    <tr><td>GET · POST</td><td><code>/api/office-hours</code></td><td>teacher</td><td>Kendi aralıklarını listeleme / ekleme</td><td>H2</td></tr>
+    <tr><td>DELETE</td><td><code>/api/office-hours/:id</code></td><td>teacher</td><td>Aralık silme (yaklaşan randevu varsa <code>409</code>)</td><td>H9</td></tr>
+    <tr><td>GET</td><td><code>/api/teachers</code></td><td>giriş</td><td>Öğretim üyesi listesi</td><td>H3</td></tr>
+    <tr><td>GET</td><td><code>/api/teachers/:id/slots</code></td><td>student</td><td>14 günlük boş dilimler (kapalı günler hariç)</td><td>H2, H3</td></tr>
+    <tr><td>GET · POST</td><td><code>/api/appointments</code></td><td>giriş · student</td><td>Randevu listesi / randevu alma</td><td>H3, H6</td></tr>
+    <tr><td>PATCH</td><td><code>/api/appointments/:id/approve</code></td><td>teacher</td><td>Onaylama</td><td>H4</td></tr>
+    <tr><td>PATCH</td><td><code>/api/appointments/:id/reject</code></td><td>teacher</td><td>Gerekçeyle reddetme</td><td>H4</td></tr>
+    <tr><td>PATCH</td><td><code>/api/appointments/:id/cancel</code></td><td>student · teacher</td><td>İptal (öğrenci: 30 dk kuralı; öğretim üyesi: gerekçe)</td><td>H5, H9</td></tr>
+    <tr><td>PUT</td><td><code>/api/appointments/:id/note</code></td><td>teacher</td><td>Görüşme notu ekleme/güncelleme</td><td>H8</td></tr>
+    <tr><td>GET · POST</td><td><code>/api/closed-days</code></td><td>teacher</td><td>Kapalı günler / gün kapatma</td><td>H7</td></tr>
+    <tr><td>DELETE</td><td><code>/api/closed-days/:id</code></td><td>teacher</td><td>Günü yeniden açma</td><td>H9</td></tr>
+  </table>
+  <div class="grid2">
+    <div>
+      <h3>Hata biçimi <i>(error format)</i></h3>
+      <p class="small">Her hata uygun HTTP kodu ve kullanıcıya gösterilebilir Türkçe bir mesajla döner. Route içinde <code>throw new HttpError(409, '...')</code> yazmak yeterlidir; merkezi hata yakalayıcı <em class="t">(error handler)</em> yanıtı üretir.</p>
+<pre>HTTP/1.1 409 Conflict
+{ "error": "Görüşmeye 30 dakikadan az
+  kaldığı için randevu iptal edilemez." }</pre>
+      <p class="small"><code>400</code> geçersiz girdi · <code>401</code> giriş gerekli · <code>403</code> rol uygun değil · <code>404</code> bulunamadı · <code>409</code> çakışma/durum uygun değil · <code>429</code> çok fazla deneme</p>
+    </div>
+    <div>
+      <h3>Randevu nesnesi <i>(Appointment)</i></h3>
+<pre>{ "id": 7, "teacherName": "...",
+  "studentName": "...", "date": "2026-12-21",
+  "startTime": "10:15", "endTime": "10:30",
+  "topic": "...", "status": "Onaylandı",
+  "rejectReason": null, "cancelReason": null,
+  "isPast": false, "canCancel": true,
+  "canDecide": false, "canAddNote": false }</pre>
+      <p class="small">Başkasına ait bir randevu istendiğinde <code>403</code> değil <code>404</code> döner; böylece kaydın varlığı bile sızdırılmaz.</p>
+    </div>
+  </div>
+  <div class="folio"><span>5 · Teknik tasarım</span><span>12 / 20</span></div>
+</section>
+
+<!-- ===================================================== 13 · FRONTEND + BACKEND YAPISI -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">5.5</span>Kod organizasyonu <i>· Code organization</i></h2>
+  <div class="grid2">
+    <div>
+      <h3>Frontend · <code>client/src/</code></h3>
+<pre class="tree">App.jsx                rol → ekran, oturum
+components/
+  AuthScreen.jsx       giriş / kayıt
+  StudentDashboard.jsx öğrenci paneli
+  TeacherDashboard.jsx öğretim üyesi paneli
+  common.jsx           Topbar, Alert, Badge…
+  icons.jsx            SVG ikonlar
+services/api.js        TEK erişim noktası
+lib/format.js          görünüm yardımcıları
+index.css              tema değişkenleri
+styles/app.css         bileşen sınıfları</pre>
+    </div>
+    <div>
+      <h3>Backend · <code>server/src/</code></h3>
+<pre class="tree">app.js              middleware, hata
+index.js            app.listen
+db.js, schema.sql   bağlantı + şema
+seed.js             örnek hesaplar
+config.js           ortam ayarları
+middleware/auth.js  requireAuth/Role
+routes/             auth, officeHours,
+                    teachers, closedDays,
+                    appointments
+services/           availability (dilim)
+lib/                time, slots, status</pre>
+    </div>
+  </div>
+
+  <h2><span class="n">5.6</span>Frontend tasarım kararları <i>· Frontend design</i></h2>
+  <ul>
+    <li><b>Tek erişim noktası.</b> Bileşenler <code>fetch</code> çağırmaz; tüm istekler <code>services/api.js</code> üzerinden gider. Token burada eklenir, <code>401</code> yanıtında oturum burada temizlenir.</li>
+    <li><b>Mock modu.</b> <code>VITE_USE_MOCK</code> değişkeniyle aynı servis katmanı sahte veriyle çalışır. Frontend, backend'den önce Sprint 1 ekranlarını bu modda bitirdi; gerçek API'ye geçiş yalnız bir ortam değişkeniyle oldu. Production derlemesi her zaman gerçek API'yi kullanır.</li>
+    <li><b>Tasarım sistemi.</b> Renkler, gölgeler ve köşe yarıçapları <code>index.css</code>'teki CSS değişkenlerindedir; koyu tema bu değişkenlerin ikinci bir takımıdır. Bileşenler satır içi stil yerine <code>styles/app.css</code> sınıflarını kullanır. Kurallar <code>docs/UI.md</code>'de belgelendi.</li>
+    <li><b>Erişilebilirlik.</b> Sekmeler <code>role="tablist"</code>/<code>aria-selected</code> ile, formlar etiketli alanlarla yazıldı; "hareketi azalt" <em class="t">(prefers-reduced-motion)</em> ayarında animasyonlar kapanır.</li>
+  </ul>
+
+  <h2><span class="n">5.7</span>Backend tasarım kararları <i>· Backend design</i></h2>
+  <ul>
+    <li><b>Ortak dilim hesabı.</b> Öğrencinin gördüğü dilim listesi ile randevu alırken yapılan kontrol aynı fonksiyonu (<code>services/availability.js</code>) kullanır. Öğrenci yalnız listede görebileceği bir dilimi alabilir; iki kural hiçbir zaman ayrışmaz.</li>
+    <li><b>Saf fonksiyonlar.</b> 15 dakikaya bölme, 14 günlük takvim ve İstanbul saati hesapları veritabanından bağımsız <code>lib/</code> modüllerindedir ve ayrı ayrı test edilir.</li>
+    <li><b>Parametreli sorgular.</b> Tüm SQL <code>db.prepare('... WHERE id = ?')</code> ile yazılır; string birleştirme yoktur.</li>
+    <li><b>Yetki katmanı.</b> <code>requireAuth</code> JWT'yi doğrular, <code>requireRole('teacher')</code> rolü denetler; sahiplik kontrolü her sorguda <code>teacher_id = ?</code> / <code>student_id = ?</code> koşuluyla yapılır.</li>
+  </ul>
+  <div class="note"><b>Neden SQLite?</b> Proje bir ders demosu olarak tek sunucuda çalışır. SQLite kurulum gerektirmez, tek dosyadır ve ihtiyaç duyulan iki özelliği (kısmi benzersiz indeks, transaction) destekler. Testlerde her test dosyası bellek içi <em class="t">(in-memory)</em> temiz bir veritabanıyla başlar.</div>
+  <div class="folio"><span>5 · Teknik tasarım</span><span>13 / 20</span></div>
+</section>
+
+<!-- ===================================================== 14 · GÜVENLİK + KALİTE -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">6</span>Güvenlik ve kalite</h1><div class="en" lang="en">Security &amp; quality</div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v">97 / 97</div><div class="l">otomatik test geçiyor<br>(12 test dosyası)</div></div>
+    <div class="kpi"><div class="v">%99,0</div><div class="l">satır kapsamı <em>(line coverage)</em><br>dal %95,8 · fonksiyon %98,6</div></div>
+    <div class="kpi"><div class="v">0</div><div class="l"><code>npm audit</code> açığı<br>(18.12.2026)</div></div>
+    <div class="kpi"><div class="v">41 / 41</div><div class="l">kabul ölçütü<br>elle doğrulandı</div></div>
+  </div>
+  <h2><span class="n">6.1</span>Güvenlik önlemleri <i>· Security measures</i></h2>
+  <table>
+    <tr><th style="width:24%">Risk</th><th>Önlem</th></tr>
+    <tr><td>Parola sızması</td><td>bcrypt ile hash; parola düz metin saklanmaz ve loglanmaz.</td></tr>
+    <tr><td>Parola tahmini <em class="t">(brute force)</em></td><td>Aynı IP + e-posta için 15 dakikada 10 hatalı giriş → <code>429</code>.</td></tr>
+    <tr><td>Kayıtlı e-postaların tespiti</td><td>Olmayan e-postada da bcrypt karşılaştırması yapılır (eşit yanıt süresi) ve ortak hata mesajı döner.</td></tr>
+    <tr><td>SQL enjeksiyonu</td><td>Yalnız parametreli sorgular.</td></tr>
+    <tr><td>Yetkisiz erişim</td><td>JWT doğrulama + rol kontrolü; başkasının kaydı <code>404</code>.</td></tr>
+    <tr><td>Rol yükseltme</td><td>Kayıt yalnız öğrenci açar; istek gövdesindeki <code>role</code> yok sayılır.</td></tr>
+    <tr><td>İstemci tarafını atlatma</td><td>Tüm kurallar (30 dk, çift rezervasyon, kapalı gün…) sunucuda uygulanır.</td></tr>
+    <tr><td>Eşzamanlı istekler</td><td>Benzersiz indeks ve koşullu <code>UPDATE</code>; yalnız bir istek başarılı olur.</td></tr>
+    <tr><td>Tarayıcı saldırıları</td><td><code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code>; <code>X-Powered-By</code> kapalı; JSON gövdesi 20 KB ile sınırlı.</td></tr>
+    <tr><td>Yapılandırma</td><td>Production'da <code>JWT_SECRET</code> zorunlu; bilinen parolalı örnek hesaplar production'da oluşturulmaz.</td></tr>
+  </table>
+  <h2><span class="n">6.2</span>Test stratejisi <i>· Testing strategy</i></h2>
+  <p>Backend testleri Node'un yerleşik <code>node:test</code> çalıştırıcısıyla, uygulamayı rastgele bir portta gerçekten başlatıp <b>gerçek HTTP istekleriyle</b> yazıldı; her test dosyası ayrı bir süreçte, bellek içi temiz bir veritabanıyla çalışır. Her endpoint için en az bir başarılı ve bir hatalı durum testi vardır; eşzamanlı iki rezervasyon isteği de test edilir. Zamana bağlı kurallar nedeniyle testler <code>TZ=UTC</code>, <code>Pacific/Auckland</code> ve <code>America/Los_Angeles</code> saat dilimlerinde ve sahte ayarlanmış saatlerde (haftanın 7 günü × 6 saat) de doğrulandı.</p>
+  <p>Frontend'in otomatik testi yoktur; ekranlar mock ve gerçek API ile, açık/koyu temada ve mobil genişlikte elle denendi. Ürün sahibinin kabul testleri Bölüm 9'dadır.</p>
+  <h2><span class="n">6.3</span>Bilinen sınırlar <i>· Known limitations</i></h2>
+  <p class="small">Giriş sınırı bellek içidir ve sunucu yeniden başlayınca sıfırlanır. HTTPS, yedekleme ve kalıcı log yoktur. Bunlar tek sunuculu yerel demo için bilinçli olarak kapsam dışında bırakıldı.</p>
+  <div class="folio"><span>6 · Güvenlik ve kalite</span><span>14 / 20</span></div>
+</section>
+
+<!-- ===================================================== 15 · EKİP ÇALIŞMASI -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">7</span>Ekip çalışması ve süreç</h1><div class="en" lang="en">Teamwork &amp; process</div></div>
+  <h2><span class="n">7.1</span>Scrum rolleri ve araçlar <i>· Roles &amp; artifacts</i></h2>
+  <table>
+    <tr><th style="width:27%">Scrum kavramı</th><th>Projede karşılığı</th></tr>
+    <tr><td>Ürün sahibi <em class="t">(Product Owner)</em></td><td>Tuba Hatun Aydın — hikâyeleri ve kabul ölçütlerini yazdı, öncelikleri belirledi, ürün kararlarını verdi, kabul testlerini yaptı.</td></tr>
+    <tr><td>Scrum Master</td><td>Mert Eldemir — süreci ve depo kurallarını kurdu, sprint notlarını tuttu, engelleri (ör. kırılan CI) giderdi.</td></tr>
+    <tr><td>Geliştirme ekibi <em class="t">(Developers)</em></td><td>Mert (backend), Yusuf Alp Aydın (frontend).</td></tr>
+    <tr><td>Ürün iş listesi <em class="t">(Product Backlog)</em></td><td>GitHub Issues: H1–H9; öncelik etiketleri <span class="tag z">Zorunlu</span> <span class="tag">Önemli</span> <span class="tag">İsteğe bağlı</span>.</td></tr>
+    <tr><td>Sprint iş listesi <em class="t">(Sprint Backlog)</em></td><td>GitHub Milestones: Sprint 1 (H1–H3), Sprint 2 (H4–H9).</td></tr>
+    <tr><td>Pano <em class="t">(Scrum board)</em></td><td>GitHub Projects "OfisSaati Sprint Panosu": Yapılacak → Yapılıyor → Bitti.</td></tr>
+    <tr><td>Toplantılar <em class="t">(events)</em></td><td>Planlama, haftalık kısa toplantı (bitenler / sıradakiler / engeller), sprint sonu değerlendirme ve retrospektif; notlar <code>docs/sprints/</code>.</td></tr>
+  </table>
+
+  <h2><span class="n">7.2</span>Bitti tanımı <i>· Definition of Done</i></h2>
+  <p>Bir hikâye ancak şu koşulların hepsi sağlandığında panoda "Bitti"ye taşındı:</p>
+  <ol class="steps">
+    <li>Issue'daki tüm kabul ölçütleri gerçek backend ile uçtan uca çalışıyor.</li>
+    <li>Kurallar sunucuda da uygulanıyor ve otomatik testleri var.</li>
+    <li><code>docs/API.md</code> güncel.</li>
+    <li>PR'lar CI'dan geçti, en az bir ekip arkadaşı onayladı ve <code>main</code>'e birleştirildi.</li>
+    <li>Ürün sahibi kabul ölçütlerini çalışan uygulamada denedi ve işaretledi.</li>
+  </ol>
+
+  <h2><span class="n">7.3</span>Git iş akışı <i>· Git workflow</i></h2>
+  <ul>
+    <li><code>main</code> dalı korumalıdır <em class="t">(branch protection)</em>: doğrudan push yok; PR + 1 onay + başarılı CI zorunlu.</li>
+    <li>Dal adları <code>feat/…</code>, <code>fix/…</code>, <code>docs/…</code>; commit mesajları Conventional Commits (<code>feat(server): …</code>).</li>
+    <li>PR'lar küçük tutuldu: tercihen <b>tek hikâyenin tek katmanı</b>. Her PR issue'ya <code>Refs #no</code> ile bağlandı ve bir şablonla (ne değişti, nasıl test edildi, kontrol listesi) açıldı.</li>
+    <li>Sahiplik: herkes kendi alanında çalıştı (<code>CODEOWNERS</code>); başkasının alanına dokunmak PR açıklamasında belirtildi.</li>
+  </ul>
+
+  <h2><span class="n">7.4</span>Yapay zekâ destekli geliştirme <i>· AI-assisted development</i></h2>
+  <p class="small">Depoda yapay zekâ kodlama ajanları için bir yönerge (<code>AGENTS.md</code>) ve Claude Code için üç proje becerisi <em class="t">(skill)</em> tutuldu: sprint notu hazırlama, endpoint ekleme ve ekran ekleme. Ajanların ürettiği her değişiklik de aynı PR, inceleme ve CI sürecinden geçti; ilgili PR'lar açıklamalarında işaretlendi.</p>
+  <div class="folio"><span>7 · Ekip çalışması</span><span>15 / 20</span></div>
+</section>
+
+<!-- ===================================================== 16 · ZAMAN ÇİZELGESİ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <h2 style="margin-top:0"><span class="n">7.5</span>Zaman çizelgesi <i>· Timeline</i></h2>
+  <table>
+    <tr><th style="width:18%">Tarih</th><th>Olay</th></tr>
+    <tr><td>25.10.2026</td><td>Depo oluşturuldu, ekip listesi ve README.</td></tr>
+    <tr><td>13.11.2026</td><td>Ürün sahibi H1–H8 kullanıcı hikâyelerini ve kabul ölçütlerini yazdı; Sprint 1 ve Sprint 2 milestone'ları açıldı.</td></tr>
+    <tr><td>24.11.2026</td><td>Sprint 1 frontend'i (mock modda) birleştirildi; depo düzeni, CI ve dal koruması kuruldu; H1–H9 backend'i, API sözleşmesi ve arayüz yenilemesi tamamlandı.</td></tr>
+    <tr><td>27.11.2026</td><td>Oturum koruma (<code>/auth/me</code>), Sprint 1 kabul testleri; H1–H3 kapatıldı. <b>Sprint 1 hedefi bitişten 2 gün önce karşılandı.</b></td></tr>
+    <tr><td>10.12.2026</td><td>H4, H5, H6, H7 ekranları; tarihe bağlı testlerin düzeltilmesi.</td></tr>
+    <tr><td>12–15.12.2026</td><td>H8 görüşme notu ekranı; Sprint 2 kabul testleri (H4–H8).</td></tr>
+    <tr><td>16–18.12.2026</td><td>H9 ekranları, H9 kabul testleri, son backend kontrolü ve teslim hazırlığı.</td></tr>
+  </table>
+  <figure>
+    <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Birleştirilen PR'ların kişi ve tarihe göre dağılımı">
+      <!-- x: 20.11 → 20.12 ; 30 days ; x0=110, width=520 -> 17.333px/day -->
+      <rect x="110" y="8" width="156" height="166" fill="#f5f6f8"/>
+      <rect x="266" y="8" width="243" height="166" fill="#ffffff" stroke="#e8eaee"/>
+      <rect x="509" y="8" width="121" height="166" fill="#f5f6f8"/>
+      <text x="188" y="22" font-size="9" font-weight="600" text-anchor="middle" fill="#39404e">Sprint 1 (– 29.11)</text>
+      <text x="387" y="22" font-size="9" font-weight="600" text-anchor="middle" fill="#39404e">Sprint 2 (30.11 – 13.12)</text>
+      <text x="569" y="22" font-size="9" font-weight="600" text-anchor="middle" fill="#39404e">Teslim hazırlığı</text>
+      <line x1="110" y1="68" x2="630" y2="68" stroke="#e8eaee"/>
+      <line x1="110" y1="113" x2="630" y2="113" stroke="#e8eaee"/>
+      <line x1="110" y1="158" x2="630" y2="158" stroke="#e8eaee"/>
+      <text x="100" y="65" font-size="10" font-weight="600" text-anchor="end">Mert</text><text x="100" y="77" font-size="8" text-anchor="end" fill="#697184">backend · 17 PR</text>
+      <text x="100" y="110" font-size="10" font-weight="600" text-anchor="end">Yusuf</text><text x="100" y="122" font-size="8" text-anchor="end" fill="#697184">frontend · 8 PR</text>
+      <text x="100" y="155" font-size="10" font-weight="600" text-anchor="end">Tuba</text><text x="100" y="167" font-size="8" text-anchor="end" fill="#697184">kabul testi · 3 PR</text>
+      <!-- Mert: 24.11 x13 (day4 → x=179.3), 27.11 (day7 → 231.3), 10.12 (day20 → 456.7), 18.12 (day28 → 595.3) -->
+      <circle cx="179.3" cy="68" r="11" fill="#257de0" stroke="#fff" stroke-width="2"/><text x="179.3" y="71.5" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff">13</text>
+      <circle cx="231.3" cy="68" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+      <circle cx="456.7" cy="68" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+      <circle cx="595.3" cy="68" r="9" fill="#257de0" stroke="#fff" stroke-width="2"/><text x="595.3" y="71.5" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff">2</text>
+      <!-- Yusuf: 24.11, 27.11, 10.12 x4, 12.12 (day22 → 491.3), 16.12 (day26 → 560.7) -->
+      <circle cx="179.3" cy="113" r="5" fill="#f47230" stroke="#fff" stroke-width="2"/>
+      <circle cx="231.3" cy="113" r="5" fill="#f47230" stroke="#fff" stroke-width="2"/>
+      <circle cx="456.7" cy="113" r="9" fill="#f47230" stroke="#fff" stroke-width="2"/><text x="456.7" y="116.5" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff">4</text>
+      <circle cx="491.3" cy="113" r="5" fill="#f47230" stroke="#fff" stroke-width="2"/>
+      <circle cx="560.7" cy="113" r="5" fill="#f47230" stroke="#fff" stroke-width="2"/>
+      <!-- Tuba: 27.11, 15.12 (day25 → 543.3), 17.12 (day27 → 578) -->
+      <circle cx="231.3" cy="158" r="5" fill="#00b894" stroke="#fff" stroke-width="2"/>
+      <circle cx="543.3" cy="158" r="5" fill="#00b894" stroke="#fff" stroke-width="2"/>
+      <circle cx="578" cy="158" r="5" fill="#00b894" stroke="#fff" stroke-width="2"/>
+      <!-- axis -->
+      <line x1="110" y1="174" x2="630" y2="174" stroke="#161b26"/>
+      <g font-size="8.5" fill="#697184" text-anchor="middle">
+        <line x1="110" y1="174" x2="110" y2="178" stroke="#161b26"/><text x="110" y="188">20.11</text>
+        <line x1="196.7" y1="174" x2="196.7" y2="178" stroke="#161b26"/><text x="196.7" y="188">25.11</text>
+        <line x1="283.3" y1="174" x2="283.3" y2="178" stroke="#161b26"/><text x="283.3" y="188">30.11</text>
+        <line x1="370" y1="174" x2="370" y2="178" stroke="#161b26"/><text x="370" y="188">05.12</text>
+        <line x1="456.7" y1="174" x2="456.7" y2="178" stroke="#161b26"/><text x="456.7" y="188">10.12</text>
+        <line x1="543.3" y1="174" x2="543.3" y2="178" stroke="#161b26"/><text x="543.3" y="188">15.12</text>
+        <line x1="630" y1="174" x2="630" y2="178" stroke="#161b26"/><text x="630" y="188">20.12</text>
+      </g>
+      <text x="370" y="205" font-size="8.5" text-anchor="middle" fill="#697184">birleştirilme tarihi · daire içindeki sayı, o gün birleştirilen PR adedi</text>
+    </svg>
+    <figcaption><b>Şekil 15.</b> Birleştirilen PR'ların kişiye ve tarihe göre dağılımı (toplam 28 PR). Backend ve API sözleşmesi Sprint 1 içinde önden bitirildiği için Sprint 2 frontend entegrasyonuna ve kabul testlerine ayrıldı.</figcaption>
+  </figure>
+  <h3>Sprint özeti <i>(sprint summary)</i></h3>
+  <table>
+    <tr><th style="width:12%">Sprint</th><th style="width:32%">Hedef <span class="muted">(sprint goal)</span></th><th style="width:14%">Hikâyeler</th><th>Sonuç</th></tr>
+    <tr><td>Sprint 1<br><span class="muted">– 29.11</span></td><td>Öğrenci, öğretim üyesinin tanımladığı bir dilimden randevu alabilir.</td><td>H1, H2, H3</td><td>Hedef 27.11'de karşılandı; ayrıca Sprint 2'nin backend'i ve API sözleşmesi önden bitirildi.</td></tr>
+    <tr><td>Sprint 2<br><span class="muted">30.11 – 13.12</span></td><td>Onay, ret, iptal ve listeleme akışı çalışır; güvenlik ve kalite ölçümleri yapılır.</td><td>H4–H8, H9</td><td>H4–H8 13.12'ye kadar tamamlandı ve kabul testinden geçti; H9'un ekranları ve kabul testi 16–17.12'de bitti.</td></tr>
+  </table>
+  <h3>Paralel çalışma nasıl mümkün oldu? <i>(working in parallel)</i></h3>
+  <p class="small">Önce API sözleşmesi yazıldı; frontend bu sözleşmeye göre mock modda geliştirildi, backend aynı sözleşmeyi testleriyle birlikte uyguladı. Gerçek API hazır olunca ekranlar yalnız <code>VITE_USE_MOCK=false</code> ile bağlandı. Kabul testleri her sprintin sonunda çalışan uygulama üzerinde yapıldı ve ekran görüntüleriyle belgelendi.</p>
+  <div class="folio"><span>7 · Ekip çalışması</span><span>16 / 20</span></div>
+</section>
+
+<!-- ===================================================== 17 · KATKILAR -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">8</span>Ekip üyelerinin katkıları</h1><div class="en" lang="en">Individual contributions</div></div>
+
+  <div class="person">
+    <h3><span class="dot" style="background:var(--s3)"></span>Tuba Hatun Aydın</h3>
+    <div class="role">Ürün sahibi <em>(Product Owner)</em> · gereksinimler, kabul testleri, belgeler · GitHub: tubahatnaydin</div>
+    <ul>
+      <li>H1–H8 kullanıcı hikâyelerini ve ölçülebilir kabul ölçütlerini yazdı (#1–#8); öncelik etiketlerini belirledi.</li>
+      <li>H9'daki ürün kararlarını verdi (#21): randevusu olan aralığın silinmemesi, "sil + yeniden ekle", günü açınca iptallerin geri gelmemesi, "Önemli" maddelerin bu sprintte yapılması.</li>
+      <li>Üç tur kabul testi yaptı ve <code>docs/ACCEPTANCE.md</code>'ye 41 ölçütü ve 31 ekran görüntüsünü KVKK'ya uygun biçimde ekledi (PR #24, #33, #35); hikâyeleri kapattı.</li>
+    </ul>
+  </div>
+
+  <div class="person">
+    <h3><span class="dot" style="background:var(--s1)"></span>Mert Eldemir</h3>
+    <div class="role">Scrum Master · backend, mimari, CI · GitHub: merteldem1r</div>
+    <ul>
+      <li>Depo düzenini kurdu: npm workspaces, CI iş akışı, dal koruması, PR/issue şablonları, <code>CODEOWNERS</code>, katkı kuralları ve Bitti tanımı (PR #10).</li>
+      <li>Veritabanı şemasını, kimlik doğrulamayı ve H1–H9'un tüm endpoint'lerini testleriyle yazdı (PR #11–#13, #16–#20, #22); API sözleşmesini ve mimari belgelerini hazırladı (PR #15, #23).</li>
+      <li>Güvenlik önlemlerini, tek komutla demoyu ve kalite ölçümlerini ekledi (<code>docs/QUALITY.md</code>); arayüz yenilemesini ve tasarım rehberini (<code>docs/UI.md</code>) hazırladı (PR #14).</li>
+      <li>Saate ve haftanın gününe bağlı olarak kırılan testleri bulup düzeltti, ekibin PR'larının önünü açtı (PR #25, #29); teslim öncesi son kontrolü yaptı ve sprint notlarını tuttu.</li>
+    </ul>
+  </div>
+
+  <div class="person">
+    <h3><span class="dot" style="background:var(--s2)"></span>Yusuf Alp Aydın</h3>
+    <div class="role">Geliştirici · frontend, ekranlar · GitHub: tottismo</div>
+    <ul>
+      <li>Sprint 1 ekranlarını (giriş/kayıt, ofis saati, randevu alma) ve mock destekli API servis katmanını yazdı; backend'den önce uçtan uca denenebilir bir arayüz sağladı (PR #9).</li>
+      <li>Oturum koruma ve <code>401</code> yönetimini ekledi (PR #26).</li>
+      <li>Sprint 2 ekranlarını gerçek API'ye bağladı: onay/ret (PR #27), öğrenci iptali (PR #28), yaklaşan/geçmiş listesi (PR #30), gün kapatma (PR #31), görüşme notu (PR #32).</li>
+      <li>H9 düğmelerini ekledi: aralık silme, günü yeniden açma, öğretim üyesinin gerekçeli iptali; mobil yerleşim (PR #34).</li>
+    </ul>
+  </div>
+
+  <table>
+    <tr><th>Kişi</th><th class="num">Birleşen PR</th><th class="num">feat</th><th class="num">fix / test</th><th class="num">docs / chore</th><th>Yazdığı issue</th></tr>
+    <tr><td>Tuba</td><td class="num">3</td><td class="num">—</td><td class="num">—</td><td class="num">3</td><td>H1–H8 (#1–#8)</td></tr>
+    <tr><td>Mert</td><td class="num">17</td><td class="num">9</td><td class="num">4</td><td class="num">4</td><td>H9 (#21)</td></tr>
+    <tr><td>Yusuf</td><td class="num">8</td><td class="num">8</td><td class="num">—</td><td class="num">—</td><td>—</td></tr>
+  </table>
+  <p class="small muted">Sayılar GitHub verisidir. Satır sayısı bilinçli olarak verilmemiştir: paket kilidi ve iskelet dosyaları nedeniyle emeği yanlış yansıtır.</p>
+  <div class="folio"><span>8 · Katkılar</span><span>17 / 20</span></div>
+</section>
+
+<!-- ===================================================== 18 · KABUL TESTLERİ -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">9</span>Kabul testleri</h1><div class="en" lang="en">Acceptance testing</div></div>
+  <p>Her sprintin sonunda ürün sahibi, issue'lardaki kabul ölçütlerini derlenmiş uygulamada (<code>npm run build &amp;&amp; npm start</code>, gerçek API) tek tek denedi. Her ölçüt için adım, beklenen sonuç, gerçekleşen sonuç ve aynı kuralı otomatik olarak sınayan test dosyası <code>docs/ACCEPTANCE.md</code>'ye yazıldı ve ekran görüntüsüyle kanıtlandı. Öğrenci adları ve e-postaları görüntülerde bulanıklaştırıldı.</p>
+  <table>
+    <tr><th>Hikâye</th><th style="width:16%">Tarih</th><th class="num" style="width:10%">Ölçüt</th><th class="num" style="width:10%">Geçti</th><th style="width:34%">Otomatik test dosyası</th></tr>
+    <tr><td>H1 Kayıt ve giriş</td><td>27.11.2026</td><td class="num">6</td><td class="num">6</td><td><code>auth.test.js</code></td></tr>
+    <tr><td>H2 Ofis saati tanımlama</td><td>27.11.2026</td><td class="num">4</td><td class="num">4</td><td><code>officeHours.test.js</code>, <code>slots.test.js</code></td></tr>
+    <tr><td>H3 Randevu alma</td><td>27.11.2026</td><td class="num">5</td><td class="num">5</td><td><code>appointments.test.js</code></td></tr>
+    <tr><td>H4 Onaylama ve reddetme</td><td>13.12.2026</td><td class="num">5</td><td class="num">5</td><td><code>decide.test.js</code></td></tr>
+    <tr><td>H5 Randevu iptali</td><td>13–15.12.2026</td><td class="num">2</td><td class="num">2</td><td><code>cancel.test.js</code></td></tr>
+    <tr><td>H6 Randevu listesi</td><td>13.12.2026</td><td class="num">3</td><td class="num">3</td><td><code>list.test.js</code></td></tr>
+    <tr><td>H7 İzinli günü kapatma</td><td>13.12.2026</td><td class="num">3</td><td class="num">3</td><td><code>closedDays.test.js</code></td></tr>
+    <tr><td>H8 Görüşme notu</td><td>15.12.2026</td><td class="num">8</td><td class="num">8</td><td><code>note.test.js</code></td></tr>
+    <tr><td>H9 Silme, günü açma, öğretim üyesi iptali</td><td>17.12.2026</td><td class="num">5</td><td class="num">5</td><td><code>h9.test.js</code>, <code>seed.test.js</code></td></tr>
+    <tr><td><b>Toplam</b></td><td></td><td class="num"><b>41</b></td><td class="num"><b>41</b></td><td></td></tr>
+  </table>
+  <div class="grid2">
+    <figure><img src="img/acc-a.png" alt="Kabul testi görüntüsü"><figcaption><b>Şekil 16.</b> Kabul testinden: çakışan ofis saati aralığı reddediliyor (H2, ölçüt 2.3).</figcaption></figure>
+    <figure><img src="img/acc-b.png" alt="Kabul testi görüntüsü"><figcaption><b>Şekil 17.</b> Kabul testinden: randevusu olan aralığın silinmesi engelleniyor (H9).</figcaption></figure>
+  </div>
+  <div class="folio"><span>9 · Kabul testleri</span><span>18 / 20</span></div>
+</section>
+
+<!-- ===================================================== 19 · SORUNLAR VE KARARLAR -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">10</span>Karşılaşılan sorunlar ve kararlar</h1><div class="en" lang="en">Challenges &amp; decisions</div></div>
+  <p>Bu bölüm PR açıklamalarında kayıtlı sorunlara ve çözümlerine dayanır.</p>
+
+  <h3>1. Saate bağlı testler CI'ı kırdı <i>(flaky, time-dependent tests)</i> · PR #25</h3>
+  <p class="small"><b>Sorun:</b> Ürün sahibinin belge PR'ı (#24) CI'da hiçbir kod değişikliği olmadan kırıldı. Testler listedeki <i>ilk</i> boş dilimi alıyordu; CI 16:13'te çalışınca ilk dilim 16:15 oldu ve 30 dakika kuralı gereği iptal testi başarısız oldu. Testler daha önce hep akşam çalıştırıldığı için hata görünmemişti. <b>Çözüm:</b> En az 60 dakika sonra başlayan dilimi seçen ortak bir yardımcı (<code>slotStartingAfter</code>) yazıldı; hata önce saat sahte ayarlanarak yeniden üretildi, sonra düzeltme farklı saatlerde doğrulandı.</p>
+
+  <h3>2. Haftanın gününe bağlı testler <i>(day-of-week bugs)</i> · PR #29</h3>
+  <p class="small"><b>Sorun:</b> Frontend PR'ları #27 ve #28, kendi değişikliklerinden bağımsız olarak CI'da kırıldı. İnceleme üç gizli hata çıkardı: gün kapatma testi her <b>Perşembe</b>, geçersiz istek testi her <b>Pazar</b>, iptal testi ise dakika :00/:15/:30/:45'e denk geldiğinde (yaklaşık 15 çalıştırmada bir) kırılıyordu. <b>Çözüm:</b> Sabit gün ofseti yerine her çağrıda kullanılmamış bir sonraki hafta içi günü veren <code>nextWeekday()</code> yazıldı. Saat haftanın 7 günü × 6 saat için sahte ayarlanarak 42 kombinasyonun hepsinde doğrulandı. <b>Ders:</b> Zamana bağlı kod, zamanı sabitleyerek test edilmeli.</p>
+
+  <h3>3. Sayfa yenilenince oturum düşüyordu <i>(session restore)</i> · PR #26</h3>
+  <p class="small">İlk sürümde kullanıcı bilgisi yalnız bellekte tutulduğu için F5 sonrası giriş ekranına dönülüyordu. Backend'e <code>GET /api/auth/me</code> eklendi; frontend açılışta token varsa oturumu geri yüklüyor, <code>401</code> gelirse token'ı silip giriş ekranına dönüyor.</p>
+
+  <h3>4. Ofis saati silinince randevular ne olacak? <i>(product decision)</i> · #21</h3>
+  <p class="small">Yanlış girilen bir aralığın silinememesi zorunlu bir eksikti; ancak silme, o aralığa alınmış randevuları etkiler. Ekip seçenekleri issue'ya yazdı, ürün sahibi kararı verdi: <b>aralıkta yaklaşan randevu varsa silme engellenir</b> (<code>409</code>), çünkü öğrencinin randevusu habersiz kaybolmamalı. Düzenleme yerine "sil + yeniden ekle" yeterli görüldü.</p>
+
+  <h3>5. Teslim öncesi kontrol <i>(release check)</i></h3>
+  <p class="small">Son kontrolde iki eksik bulundu ve kapatıldı: (a) örnek öğretim üyesi hesapları bilinen bir parolayla production ortamında da oluşuyordu. Artık yalnız geliştirme/demo ortamında ya da açıkça istenirse (<code>SEED_DEMO=true</code>) ekleniyor ve bu bir testle güvenceye alındı. (b) Geliştirme aracı Vite için yeni yayımlanan kritik bir güvenlik uyarısı <em class="t">(GHSA-p4f5-76q4-ffq7)</em> sürüm güncellemesiyle kapatıldı.</p>
+
+  <h3>6. Paralel çalışma ve entegrasyon <i>(integration)</i></h3>
+  <p class="small">Frontend'in mock verisi ile gerçek API'nin yanıtları ayrışabilirdi. Bunu önlemek için sözleşme tek bir belgede tutuldu ve mock fonksiyonları aynı alan adlarıyla yazıldı. Kural hesapları sunucuya bırakıldı (<code>can*</code> alanları), böylece gerçek API'ye geçişte ekranlarda mantık değişikliği gerekmedi.</p>
+  <div class="folio"><span>10 · Sorunlar ve kararlar</span><span>19 / 20</span></div>
+</section>
+
+<!-- ===================================================== 20 · SONUÇ + EK -->
+<section class="page">
+  <div class="runhead"><span>Ofis Saati Randevu Sistemi</span><span>BIL403 · Grup 09</span></div>
+  <div class="sec-head"><h1 class="sec"><span class="n">11</span>Sonuç</h1><div class="en" lang="en">Conclusion</div></div>
+  <p>Ofis Saati Randevu Sistemi, planlanan dokuz kullanıcı hikâyesinin tamamını karşılayan, uçtan uca çalışan bir web uygulaması olarak teslim edildi. Öğrenciler kapıda beklemeden, konusunu bildirerek randevu alabiliyor; öğretim üyeleri talepleri önceden görüp yönetebiliyor, izinli günlerini kapatabiliyor ve görüşmelerine not düşebiliyor.</p>
+  <p>Süreç açısından en değerli kazanım, <b>önce sözleşme, sonra paralel geliştirme</b> yaklaşımı oldu: API sözleşmesi erken yazıldığı için frontend ve backend birbirini beklemeden ilerledi; Sprint 1 hedefi erken karşılandı ve Sprint 2 entegrasyona ve kabul testlerine ayrılabildi. Kuralların sunucuda tutulması ve veritabanı düzeyindeki güvenceler, eşzamanlılık gibi zor durumlarda bile doğruluğu sağladı. En önemli ders ise zamana bağlı kodun test edilmesiyle ilgiliydi: iki kez CI'ı kıran hatalar, zamanı sabitleyerek test etmenin gerekliliğini gösterdi.</p>
+
+  <h2><span class="n">11.1</span>Gelecek çalışmalar <i>· Future work</i></h2>
+  <ul class="small">
+    <li>Randevu onayı, reddi ve iptali için e-posta bildirimi.</li>
+    <li>Üniversite kimlik sistemiyle tek oturum açma <em class="t">(SSO)</em> ve öğretim üyesi hesapları için yönetim paneli.</li>
+    <li>Frontend için otomatik bileşen ve uçtan uca testler <em class="t">(end-to-end tests)</em>.</li>
+    <li>Canlı ortam: HTTPS, kalıcı giriş sınırı, yedekleme ve loglama; gerekirse PostgreSQL'e geçiş.</li>
+    <li>Takvim dışa aktarma (iCal) ve tekrarlanan izin dönemleri.</li>
+  </ul>
+
+  <div class="sec-head" style="margin-top:7mm"><h1 class="sec" style="font-size:15pt">Ek A · Kurulum ve çalıştırma</h1><div class="en" lang="en">Appendix · Setup &amp; run</div></div>
+  <p class="small">Gereksinim: Node.js 22 ve npm. Veritabanı sunucusu gerekmez; SQLite dosyası ilk açılışta oluşturulur.</p>
+<pre>git clone https://github.com/merteldem1r/BIL403-Grup09.git
+cd BIL403-Grup09
+npm install                   # iki çalışma alanını birden kurar
+
+npm run build &amp;&amp; npm start    # demo: arayüz + API → http://localhost:4000
+npm run dev                   # geliştirme: client :5173, API :4000
+
+npm test                      # 97 backend testi
+npm run coverage              # testler + kapsam raporu
+npm run lint                  # client lint</pre>
+  <p class="small">Demo hesapları (uydurma): öğretim üyesi <code>ahmet@medeniyet.edu.tr</code> / <code>password123</code>; öğrenci hesabı kayıt formundan açılır. Production'da (<code>NODE_ENV=production</code>) <code>JWT_SECRET</code> zorunludur ve örnek hesaplar eklenmez.</p>
+
+  <p class="small"><b>Ek B · Proje belgeleri.</b> <code>docs/API.md</code> API sözleşmesi · <code>docs/ARCHITECTURE.md</code> mimari ve kararlar · <code>docs/UI.md</code> tasarım sistemi · <code>docs/QUALITY.md</code> kalite ve güvenlik · <code>docs/ACCEPTANCE.md</code> kabul testleri · <code>docs/sprints/</code> sprint notları · <code>CONTRIBUTING.md</code> çalışma düzeni ve Bitti tanımı.</p>
+  <div class="folio"><span>11 · Sonuç · Ekler</span><span>20 / 20</span></div>
+</section>
+
+</body>
+</html>

@@ -10,6 +10,7 @@ Bir alan ya da endpoint değişirse **aynı PR'da** bu belge de güncellenir.
 - **Kimlik doğrulama:** giriş/kayıt yanıtındaki `token` (JWT), sonraki isteklerde `Authorization: Bearer <token>` başlığıyla gönderilir.
   Token yoksa/geçersizse `401`, rol uygun değilse `403`. Token 7 gün geçerlidir.
 - **Örnek öğretim üyeleri** (seed): `ahmet@medeniyet.edu.tr`, `ayse@medeniyet.edu.tr` — parola `password123`.
+  Yalnız geliştirme/demo içindir: `NODE_ENV=production` iken eklenmez (`SEED_DEMO=true` ile açılabilir).
 - **Hata biçimi:** `{ "error": "Kullanıcıya gösterilebilir Türkçe açıklama" }`. Frontend bu metni doğrudan gösterir.
   Kodlar: `400` geçersiz girdi, `401` giriş gerekli / oturum süresi doldu, `403` yetki yok, `404` bulunamadı,
   `409` çakışma (ör. e-posta ya da dilim dolu, durum uygun değil), `429` çok fazla hatalı giriş.
