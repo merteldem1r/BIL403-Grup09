@@ -119,6 +119,7 @@ npm start       # http://localhost:4000 — arayüz + API
 - `.db` dosyaları git'e eklenmez, her geliştirici kendi yerel kopyasıyla çalışır.
 - Öğretim üyesi hesapları kayıt formundan açılamaz; sunucu açılışta örnek hesapları ekler (`server/src/seed.js`):
   `ahmet@medeniyet.edu.tr` ve `ayse@medeniyet.edu.tr`, parola `password123`. Öğrenci hesabı kayıt formundan açılır.
+  `NODE_ENV=production` iken örnek hesaplar eklenmez; production'da demo gerekiyorsa `SEED_DEMO=true` verilir.
 
 ## Ortam Değişkenleri
 
@@ -129,6 +130,8 @@ Hepsi isteğe bağlıdır, varsayılan değerler `.env.example` dosyasında yaz�
 | `PORT`    | `4000`                  | API portu                |
 | `DB_PATH` | `server/data/app.db`    | SQLite dosyasının yolu   |
 | `JWT_SECRET` | geliştirme için sabit değer | Oturum token'larının imza anahtarı; production'da zorunlu |
+| `NODE_ENV` | — | `production` iken `JWT_SECRET` zorunlu olur ve örnek hesaplar eklenmez |
+| `SEED_DEMO` | — | `true` ise production'da da örnek öğretim üyesi hesapları eklenir (yalnız demo) |
 
 ## Script'ler
 
