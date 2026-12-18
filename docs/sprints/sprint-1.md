@@ -38,10 +38,23 @@ Kararlar:
   çift rezervasyon ve eşzamanlı istek testleri. **Sprint 1 backend'i tamam.**
   Sırada: frontend'in `VITE_USE_MOCK=false` ile uçtan uca denenmesi (Yusuf), kabul ölçütlerinin kontrolü (Tuba).
 
-## Değerlendirme
+## Değerlendirme — 27.11.2026
 
-_Sprint sonunda doldurulacak._
+> 18.12.2026'da GitHub verisinden dolduruldu.
 
-## Retrospektif
+| Issue | Durum | Not |
+| --- | --- | --- |
+| #1 H1 | Bitti (27.11) | PR #9 (frontend), PR #11 (backend), PR #26 (oturum koruma) |
+| #2 H2 | Bitti (27.11) | PR #9, PR #12 |
+| #3 H3 | Bitti (27.11) | PR #9, PR #13 |
 
-_Sprint sonunda doldurulacak._
+Sprint hedefi bitişten (29.11) iki gün önce karşılandı; kabul testleri PR #24 ile `docs/ACCEPTANCE.md`'ye yazıldı.
+Sprint 2'nin backend'i de (PR #15–#22) bu sprint içinde önden tamamlandı.
+
+## Retrospektif (PR kanıtlarından)
+
+- **İyi gidenler:** Frontend mock modla backend'den önce hazır oldu (PR #9); API sözleşmesi PR #9'daki tablodan `docs/API.md`'ye taşındı.
+  `main` için PR + 1 onay + CI kuralı açıldı.
+- **İyileştirilecekler:** İlk sürümde sayfa yenilenince oturum düşüyordu (PR #26 ile düzeldi).
+  Saate bağlı iki test #24'ün CI'ında kırıldı (PR #25 ile düzeldi).
+- **Eylem maddeleri:** Testler belirli bir saate bağımlı olmayacak şekilde yazılır (`slotStartingAfter` yardımcı fonksiyonu).
