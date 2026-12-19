@@ -115,6 +115,15 @@ export default function StudentDashboard({ user }) {
       setAppointments(updatedAppointments);
     } catch (err) {
       setError(err.message);
+      setSelectedSlotId('');
+      if (selectedTeacherId) {
+        try {
+          const updatedSlots = await appointmentService.getAvailableSlots(selectedTeacherId);
+          setSlots(updatedSlots); // Dosyadaki dilim listesi setter adını koru
+        } catch {
+          // Dilim listesi yenilenemese bile asıl randevu hatası (409) ekranda kalsın.
+        }
+      }
     }
   };
 
