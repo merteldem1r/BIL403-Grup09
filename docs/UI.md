@@ -124,9 +124,12 @@ Süreler 0.3–0.6 sn, eğri `var(--ease-out)`. Hover'da en fazla `translateY(-2
 <Stat value={3} label="Tanımlı aralık" />
 ```
 
-Diğer sınıflar: `.dash-head` + `.eyebrow` + `.dash-title` + `.dash-sub` + `.stats` (sayfa başı), `.dash-grid` (iki sütun),
-`.btn-ghost` (ikincil düğme), `.chip` / `.chips`, `.placeholder` (kesikli bilgi kutusu), `.hint`, `.summary`,
-seçilebilir düğmeler `.day-pill`, `.slot`, `.teacher-option` (`aria-pressed` ile seçili stil).
+Diğer sınıflar:
+- **Yerleşim ve üst alan:** `.dash-head` + `.eyebrow` + `.dash-title` + `.dash-sub` + `.stats` (sayfa başı), `.dash-grid` (iki sütun), `.card--full` (tam genişlikli kart), `.card-head-actions` (kart başlığı sağ aksiyon grubu), `.range-head` (ofis saati aralığı başlık + sil düğmesi satırı).
+- **Düğmeler ve seçiciler:** `.btn-ghost` / `.btn-secondary` (ikincil), `.btn-success` (onay), `.btn-danger` (ret / iptal / silme), `.btn-sm` (kart içi kompakt düğme), `.day-pill`, `.slot`, `.teacher-option` (`aria-pressed` ile seçili stil).
+- **Bilgi ve özet öğeleri:** `.chip` / `.chips`, `.placeholder` (kesikli bilgi kutusu), `.hint`, `.summary`, `.counter` (karakter sayacı).
+- **Randevu akışı (H4–H9):** `.appt-tabs` / `.appt-tab` / `.appt-tab-count` (Yaklaşan / Geçmiş sekmeleri), `.appt-actions` (kart içi düğme satırı), `.appt-form` (ret, iptal gerekçesi ve not formu), `.appt-reason` / `.appt-reason--cancelled` (ret ve iptal gerekçesi kutusu), `.appt-confirm` / `.appt-confirm-text` (öğrenci iptal onay kutusu), `.appt-cancel-hint` (iptal kısıtı ipucu), `.appt-note` (yalnız öğretim üyesine görünen görüşme notu).
+- **Kapalı günler listesi (H7, H9):** `.closed-grid` (form + liste iki sütun), `.closed-list`, `.closed-item` (`.closed-item--row`, `.closed-item-body`, `.closed-item-date`, `.closed-item-reason`).
 
 ## Yeni ekran / özellik eklerken (ör. Sprint 2, H4 randevu onaylama)
 
@@ -136,22 +139,20 @@ seçilebilir düğmeler `.day-pill`, `.slot`, `.teacher-option` (`aria-pressed` 
 4. Açık ve koyu temada, mobil (≈390px) ve masaüstü genişlikte kontrol et.
 5. `npm run lint && npm run build`.
 
-## Yapılacak ekranlar (Sprint 2 + H9)
+## Yapılan ekranlar (Sprint 2 + H9)
 
-Backend'in tamamı hazır (`docs/API.md` → "Tüm endpoint'ler"). Bugün arayüzde yalnız Sprint 1 var:
-öğretim üyesi ofis saati ekleyip haftalık görünümü görüyor; öğrenci randevu alıp taleplerini görüyor.
-Aşağıdakiler sırayla eklenecek. Her biri için önce `services/api.js`'e mock + gerçek fonksiyon yazılır.
+Backend'in tamamı hazır (`docs/API.md` → "Tüm endpoint'ler"). Sprint 1'in ardından Sprint 2 ve H9 ekranlarının tamamı eklendi; her biri için `services/api.js` içinde mock + gerçek API karşılığı bulunuyor.
 
-| # | Ekran / değişiklik | Panel | API | Hangi alan neyi belirler | Hikâye |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Sayfa yenilenince oturumu koru; `401` gelirse çıkış yap | `App.jsx` | `GET /auth/me` | token `localStorage`'da (`ofissaati_token`) | H1 |
-| 2 | **Gelen Randevular** kartı: öğrenci adı, konu, durum; Onayla / Reddet (gerekçe alanı) | Öğretim üyesi | `GET /appointments`, `PATCH .../approve`, `PATCH .../reject` | `canDecide` | H4 |
-| 3 | Randevu kartına **İptal et** düğmesi | Öğrenci | `PATCH .../cancel` | `canCancel` (30 dk kuralını sunucu hesaplar) | H5 |
-| 4 | **Yaklaşan / Geçmiş** ayrımı (iki liste ya da sekme); ret/iptal gerekçesini göster | İkisi de | `GET /appointments` | `isPast`, `rejectReason`, `cancelReason` | H6 |
-| 5 | **Gün Kapat** kartı: tarih + gerekçe; kapalı günler listesi ve **Yeniden aç** | Öğretim üyesi | `POST/GET /closed-days`, `DELETE /closed-days/:id` | yanıttaki `cancelledCount` → bilgi mesajı | H7, H9 |
-| 6 | Geçmiş onaylı randevuda **Not** alanı (ekle/güncelle) | Öğretim üyesi | `PUT .../note` | `canAddNote`, `note` | H8 |
-| 7 | Ofis saati aralığında **Sil** düğmesi | Öğretim üyesi | `DELETE /office-hours/:id` | `409` mesajını `Alert` ile göster | H9 |
-| 8 | Onaylı randevuda öğretim üyesi için **İptal et** + gerekçe | Öğretim üyesi | `PATCH .../cancel` `{ reason }` | `canCancel` | H9 |
+| # | Ekran / değişiklik | Panel | API | Hangi alan neyi belirler | Hikâye | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Sayfa yenilenince oturumu koru; `401` gelirse çıkış yap | `App.jsx` | `GET /auth/me` | token `localStorage`'da (`ofissaati_token`) | H1 | #26 |
+| 2 | **Gelen Randevular** kartı: öğrenci adı, konu, durum; Onayla / Reddet (gerekçe alanı) | Öğretim üyesi | `GET /appointments`, `PATCH .../approve`, `PATCH .../reject` | `canDecide` | H4 | #27 |
+| 3 | Randevu kartına **İptal et** düğmesi | Öğrenci | `PATCH .../cancel` | `canCancel` (30 dk kuralını sunucu hesaplar) | H5 | #28 |
+| 4 | **Yaklaşan / Geçmiş** ayrımı (iki liste ya da sekme); ret/iptal gerekçesini göster | İkisi de | `GET /appointments` | `isPast`, `rejectReason`, `cancelReason` | H6 | #30 |
+| 5 | **Gün Kapat** kartı: tarih + gerekçe; kapalı günler listesi ve **Yeniden aç** | Öğretim üyesi | `POST/GET /closed-days`, `DELETE /closed-days/:id` | yanıttaki `cancelledCount` → bilgi mesajı | H7, H9 | #31, #34 |
+| 6 | Geçmiş onaylı randevuda **Not** alanı (ekle/güncelle) | Öğretim üyesi | `PUT .../note` | `canAddNote`, `note` | H8 | #32 |
+| 7 | Ofis saati aralığında **Sil** düğmesi | Öğretim üyesi | `DELETE /office-hours/:id` | `409` mesajını `Alert` ile göster | H9 | #34 |
+| 8 | Onaylı randevuda öğretim üyesi için **İptal et** + gerekçe | Öğretim üyesi | `PATCH .../cancel` `{ reason }` | `canCancel` | H9 | #34 |
 
 İpuçları:
 - Bir işlemden sonra listeyi yeniden çekmek yerine yanıttaki `Appointment` nesnesiyle o kartı güncellemek yeterli.

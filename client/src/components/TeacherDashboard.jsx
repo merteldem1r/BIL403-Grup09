@@ -9,6 +9,13 @@ const getTodayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+const getNextWeekdayIso = () => {
+  const d = new Date();
+  const day = d.getDay();
+  if (day === 6) d.setDate(d.getDate() + 2); // Cumartesi -> Pazartesi
+  else if (day === 0) d.setDate(d.getDate() + 1); // Pazar -> Pazartesi
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const DAY_SHORT = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum' };
 
 export default function TeacherDashboard({ user }) {
@@ -34,12 +41,13 @@ export default function TeacherDashboard({ user }) {
   const [cancellingId, setCancellingId] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [closedDays, setClosedDays] = useState([]);
-  const [closeDate, setCloseDate] = useState(getTodayIso);
+  const [closeDate, setCloseDate] = useState(getNextWeekdayIso);
   const [closeReason, setCloseReason] = useState('');
   const [closeError, setCloseError] = useState('');
   const [closeSuccess, setCloseSuccess] = useState('');
   const [closeBusy, setCloseBusy] = useState(false);
   const [reopeningId, setReopeningId] = useState(null);
+  const [refreshingAppts, setRefreshingAppts] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,14 +69,15 @@ export default function TeacherDashboard({ user }) {
       .catch((err) => {
         if (!cancelled) setApptError(err.message);
       });
-      closedDayService
-        .getMine(user.id)
-        .then((data) => {
-          if (!cancelled) setClosedDays(data);
-        })
-        .catch((err) => {
-          if (!cancelled) setCloseError(err.message);
-        });
+
+    closedDayService
+      .getMine(user.id)
+      .then((data) => {
+        if (!cancelled) setClosedDays(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setCloseError(err.message);
+      });
       
 
     return () => {
@@ -99,19 +108,19 @@ export default function TeacherDashboard({ user }) {
   };
 
   const handleDeleteOfficeHour = async (item) => {
-  setOhListError('');
-  setOhListSuccess('');
-  setDeletingOhId(item.id);
-  try {
-    await officeHourService.remove(item.id);
-    setOfficeHours((prev) => prev.filter((o) => o.id !== item.id));
-    setOhListSuccess(`${item.day} ${item.startTime} – ${item.endTime} aralığı silindi.`);
-  } catch (err) {
-    setOhListError(err.message);
-  } finally {
-    setDeletingOhId(null);
-  }
-};
+    setOhListError('');
+    setOhListSuccess('');
+    setDeletingOhId(item.id);
+    try {
+      await officeHourService.remove(item.id);
+      setOfficeHours((prev) => prev.filter((o) => o.id !== item.id));
+      setOhListSuccess(`${item.day} ${item.startTime} – ${item.endTime} aralığı silindi.`);
+    } catch (err) {
+      setOhListError(err.message);
+    } finally {
+      setDeletingOhId(null);
+    }
+  };
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -121,6 +130,21 @@ export default function TeacherDashboard({ user }) {
     setNoteText('');
     setCancellingId(null);
     setCancelReason('');
+  };
+
+  const handleRefreshAppointments = async () => {
+    setApptError('');
+    setApptSuccess('');
+    setRefreshingAppts(true);
+    try {
+      const data = await appointmentService.getIncoming(user.id);
+      setAppointments(data);
+      setApptSuccess('Randevu listesi yenilendi.');
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setRefreshingAppts(false);
+    }
   };
 
   const handleApprove = async (appointmentId) => {
@@ -190,29 +214,29 @@ const closeNoteForm = () => {
   setNoteText('');
 };
 
-const handleNoteSubmit = async (e, appointmentId, hadNote) => {
-  e.preventDefault();
-  setApptError('');
-  setApptSuccess('');
+  const handleNoteSubmit = async (e, appointmentId, hadNote) => {
+    e.preventDefault();
+    setApptError('');
+    setApptSuccess('');
 
-  if (!noteText.trim()) {
-    setApptError('Görüşme notu boş olamaz.');
-    return;
-  }
+    if (!noteText.trim()) {
+      setApptError('Görüşme notu boş olamaz.');
+      return;
+    }
 
-  setBusyId(appointmentId);
-  try {
-    const updated = await appointmentService.saveNote(appointmentId, noteText);
-    setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-    setEditingNoteId(null);
-    setNoteText('');
-    setApptSuccess(hadNote ? 'Görüşme notu güncellendi.' : 'Görüşme notu kaydedildi.');
-  } catch (err) {
-    setApptError(err.message);
-  } finally {
-    setBusyId(null);
-  }
-};
+    setBusyId(appointmentId);
+    try {
+      const updated = await appointmentService.saveNote(appointmentId, noteText);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setEditingNoteId(null);
+      setNoteText('');
+      setApptSuccess(hadNote ? 'Görüşme notu güncellendi.' : 'Görüşme notu kaydedildi.');
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const openCancelForm = (appointmentId) => {
   setApptError('');
@@ -230,84 +254,84 @@ const closeCancelForm = () => {
   setCancelReason('');
 };
 
-const handleCancelSubmit = async (e, appointmentId) => {
-  e.preventDefault();
-  setApptError('');
-  setApptSuccess('');
+  const handleCancelSubmit = async (e, appointmentId) => {
+    e.preventDefault();
+    setApptError('');
+    setApptSuccess('');
 
-  if (!cancelReason.trim()) {
-    setApptError('İptal gerekçesi zorunludur.');
-    return;
-  }
+    if (!cancelReason.trim()) {
+      setApptError('İptal gerekçesi zorunludur.');
+      return;
+    }
 
-  setBusyId(appointmentId);
-  try {
-    const updated = await appointmentService.cancel(appointmentId, cancelReason);
-    setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-    setCancellingId(null);
-    setCancelReason('');
-    setApptSuccess('Onaylı randevu iptal edildi; dilim yeniden boş olarak açıldı.');
-  } catch (err) {
-    setApptError(err.message);
-  } finally {
-    setBusyId(null);
-  }
-};
+    setBusyId(appointmentId);
+    try {
+      const updated = await appointmentService.cancel(appointmentId, cancelReason);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setCancellingId(null);
+      setCancelReason('');
+      setApptSuccess('Onaylı randevu iptal edildi; dilim yeniden boş olarak açıldı.');
+    } catch (err) {
+      setApptError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleCloseDay = async (e) => {
-  e.preventDefault();
-  setCloseError('');
-  setCloseSuccess('');
+    e.preventDefault();
+    setCloseError('');
+    setCloseSuccess('');
 
-  if (!closeDate) {
-    setCloseError('Lütfen kapatılacak bir tarih seçin.');
-    return;
-  }
-  if (!closeReason.trim()) {
-    setCloseError('Kapatma gerekçesi zorunludur.');
-    return;
-  }
+    if (!closeDate) {
+      setCloseError('Lütfen kapatılacak bir tarih seçin.');
+      return;
+    }
+    if (!closeReason.trim()) {
+      setCloseError('Kapatma gerekçesi zorunludur.');
+      return;
+    }
 
-  setCloseBusy(true);
-  try {
-    const { closedDay, cancelledCount } = await closedDayService.create(
-      user.id,
-      closeDate,
-      closeReason
-    );
-    setClosedDays((prev) =>
-      [...prev, closedDay].sort((a, b) => a.date.localeCompare(b.date))
-    );
-    setCloseReason('');
-    setCloseSuccess(
-      cancelledCount > 0
-        ? `${closedDay.label} kapatıldı; bu güne ait ${cancelledCount} randevu iptal edildi.`
-        : `${closedDay.label} kapatıldı; bu güne ait aktif randevu bulunmuyordu.`
-    );
+    setCloseBusy(true);
+    try {
+      const { closedDay, cancelledCount } = await closedDayService.create(
+        user.id,
+        closeDate,
+        closeReason
+      );
+      setClosedDays((prev) =>
+        [...prev, closedDay].sort((a, b) => a.date.localeCompare(b.date))
+      );
+      setCloseReason('');
+      setCloseSuccess(
+        cancelledCount > 0
+          ? `${closedDay.label} kapatıldı; bu güne ait ${cancelledCount} randevu iptal edildi.`
+          : `${closedDay.label} kapatıldı; bu güne ait aktif randevu bulunmuyordu.`
+      );
 
-    const updatedAppointments = await appointmentService.getIncoming(user.id);
-    setAppointments(updatedAppointments);
-  } catch (err) {
-    setCloseError(err.message);
-  } finally {
-    setCloseBusy(false);
-  }
+      const updatedAppointments = await appointmentService.getIncoming(user.id);
+      setAppointments(updatedAppointments);
+    } catch (err) {
+      setCloseError(err.message);
+    } finally {
+      setCloseBusy(false);
+    }
   };
 
   const handleReopenDay = async (item) => {
-  setCloseError('');
-  setCloseSuccess('');
-  setReopeningId(item.id);
-  try {
-    await closedDayService.remove(item.id);
-    setClosedDays((prev) => prev.filter((c) => c.id !== item.id));
-    setCloseSuccess(`${item.label} yeniden açıldı; bu günün dilimleri tekrar boş görünür.`);
-  } catch (err) {
-    setCloseError(err.message);
-  } finally {
-    setReopeningId(null);
-  }
-};
+    setCloseError('');
+    setCloseSuccess('');
+    setReopeningId(item.id);
+    try {
+      await closedDayService.remove(item.id);
+      setClosedDays((prev) => prev.filter((c) => c.id !== item.id));
+      setCloseSuccess(`${item.label} yeniden açıldı; bu günün dilimleri tekrar boş görünür.`);
+    } catch (err) {
+      setCloseError(err.message);
+    } finally {
+      setReopeningId(null);
+    }
+  };
 
   // Yalnız görünüm için türetilen değerler
   const totalSlots = officeHours.reduce((n, o) => n + o.slots.length, 0);
@@ -487,7 +511,17 @@ const handleCancelSubmit = async (e, appointmentId) => {
             title="Gelen Randevular"
             subtitle="Yaklaşan talepleri onaylayın veya reddedin; geçmiş görüşmelerinizi inceleyin."
           >
-            {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
+            <div className="card-head-actions">
+              {appointments.length > 0 && <span className="count-pill">{appointments.length}</span>}
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                disabled={refreshingAppts}
+                onClick={handleRefreshAppointments}
+              >
+                {refreshingAppts ? 'Yenileniyor...' : 'Yenile'}
+              </button>
+            </div>
           </CardHead>
 
           {apptError && <Alert type="error">{apptError}</Alert>}
